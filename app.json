@@ -1,42 +1,73 @@
 {
   "expo": {
-    "name": "wat2wear",
+    "owner": "tang0921",
+    "name": "Wat2Wear",
     "slug": "wat2wear",
     "version": "1.0.0",
+    "platforms": ["android"],
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/Wat2Wear_Icon.png",
+
     "scheme": "wat2wear",
+    "deepLinking": true,
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "com.tang0921.wat2wear",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/images/Wat2Wear_Icon.png",
+        "backgroundColor": "#F4F7F7"
       },
-      "edgeToEdgeEnabled": true
+      "permission": {
+        "CAMERA": "Allow the app to access your camera",
+        "ACCESS_FINE_LOCATION": "Allow the app to access your location",
+        "ACCESS_COARSE_LOCATION": "Allow the app to access your approximate location",
+        "READ_EXTERNAL_STORAGE": "Allow the app to read from your storage",
+        "WRITE_EXTERNAL_STORAGE": "Allow the app to write to your storage"
+      },
+      "edgeToEdgeEnabled": false
     },
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/Wat2Wear_Icon.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
+          "image": "./assets/images/Wat2Wear_Icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#F4F7F7"
+        }
+      ],
+      "expo-secure-store",
+      "@react-native-google-signin/google-signin",
+      [
+        "react-native-fbsdk-next",
+        {
+          "appID": "1072579601021975",
+          "clientToken": "02762f032944678de97d4f62803237be",
+          "displayName": "Wat2Wear",
+          "scheme": "fb1072579601021975",
+          "advertiserIDCollectionEnabled": false,
+          "autoLogAppEventsEnabled": false,
+          "isAutoInitEnabled": true
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "d18cbcdd-df6f-4628-853a-b7283a59bcf2"
+      }
     }
   }
 }

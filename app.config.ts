@@ -1,0 +1,18 @@
+import { ConfigContext, ExpoConfig } from "@expo/config";
+
+export default ({ config }: ConfigContext): ExpoConfig => {
+  return {
+    ...config,
+    name: "wat2wear",
+    slug: "wat2wear",
+    extra: {
+      ...config.extra,
+      apiUrl: "http://192.168.0.168:3000",
+      googleClientId:
+        "366034313468-0t5pm45t7il28hkar0t3kmac9r7b57lt.apps.googleusercontent.com",
+      googleWebClientId:
+        "366034313468-gsh42eboch83tp59h1j0vpfl4uup10sk.apps.googleusercontent.com",
+      facebookAppId: "1072579601021975",
+    },
+  };
+};

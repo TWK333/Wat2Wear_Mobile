@@ -1,32 +1,37 @@
-import { Link, Stack } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from "react-native";
+import Fonts from "../constants/Fonts";
+import Colors from "../constants/Colors";
+import Logo from "../assets/icons/IconLogo";
 
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
-
-export default function NotFoundScreen() {
+const SplashScreen = () => {
   return (
-    <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
-      <ThemedView style={styles.container}>
-        <ThemedText type="title">This screen does not exist.</ThemedText>
-        <Link href="/" style={styles.link}>
-          <ThemedText type="link">Go to home screen!</ThemedText>
-        </Link>
-      </ThemedView>
-    </>
+    <View style={styles.container}>
+      <Logo width={120} height={66} />
+      <Text style={styles.title}>Wat2Wear</Text>
+      <Text style={styles.errorText}>404</Text>
+    </View>
   );
-}
+};
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: Colors.background,
   },
-  link: {
+  title: {
+    fontSize: 35,
+    fontFamily: Fonts.PoppinsBold,
+    color: Colors.primary,
+    marginTop: 10,
+  },
+  errorText: {
+    fontSize: 45,
+    fontFamily: Fonts.PoppinsExtraBold,
+    color: Colors.warning,
     marginTop: 15,
-    paddingVertical: 15,
   },
 });
+
+export default SplashScreen;
