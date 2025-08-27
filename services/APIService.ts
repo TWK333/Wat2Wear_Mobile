@@ -1,14 +1,12 @@
 import axios from "axios";
-import { getSecureData, setSecureData } from "./SecureStorageService";
-import { SecureStorageKey } from "../config/SecureStorageKey";
-import { API } from "../config/API";
-import handleErrorResponse from "../util/handleErrorResponse";
 import Constant from "expo-constants";
-import { clearData } from "./AsyncStorageService";
-import { router } from "expo-router";
-import { setLogout } from "../redux/common";
+import { API } from "../config/API";
+import { SecureStorageKey } from "../config/SecureStorageKey";
 import { store } from "../redux";
+import { setLogout } from "../redux/common";
 import { navigation } from "../util/navigation";
+import { clearData } from "./AsyncStorageService";
+import { getSecureData, setSecureData } from "./SecureStorageService";
 
 const { dispatch } = store;
 
@@ -67,7 +65,7 @@ const getNewToken = async () => {
 api.interceptors.request.use(async (config) => {
   const accessToken = await getSecureData(SecureStorageKey.ACCESS_TOKEN);
 
-  if (!!accessToken) {
+  if (!!accessToken && accessToken !== "null") {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
 
@@ -118,14 +116,14 @@ api.interceptors.response.use(
       } catch (tokenError) {
         console.log("Token refresh failed:", tokenError);
         // Handle token refresh failure (e.g., redirect to login)
-        handleErrorResponse(tokenError);
+        console.log(tokenError);
         await logoutUser();
         return Promise.reject(tokenError);
       }
     }
 
     // Handle other errors
-    handleErrorResponse(error);
+    console.log(error);
     return Promise.reject(error);
   }
 );

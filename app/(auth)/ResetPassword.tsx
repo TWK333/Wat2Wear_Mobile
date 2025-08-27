@@ -16,14 +16,18 @@ import styles from "./styles";
 import IconBackButton from "../../assets/icons/IconBackButton";
 import { apiService } from "../../services/APIService";
 import { API } from "../../config/API";
-import handleErrorResponse from "../../util/handleErrorResponse";
 import { Ionicons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { navigation } from "../../util/navigation";
+import LoadingOverlayComponents from "../../components/LoadingOverlayComponents";
+import { useToast } from "../../providers/ToastProvider";
 
-const ForgotPasswordScreen = () => {
+const ResetPasswordScreen = () => {
   // Token
   const { token } = useLocalSearchParams();
+
+  // Provider
+  const { handleSuccessResponse, handleErrorResponse } = useToast();
 
   // State
   const [password, setPassword] = useState<string>("");
@@ -32,42 +36,60 @@ const ForgotPasswordScreen = () => {
     password: false,
     confirmPassword: false,
   });
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const handleForgotPassword = () => {
+    setIsLoading(true);
+
     if (!password || !confirmPassword) {
-      console.log("Please fill in all fields");
-      // Toast the messages
+      handleErrorResponse("Please fill in all fields");
       return;
     }
 
     if (password.length < 8 || confirmPassword.length < 8) {
-      console.log("Please confirm your password");
-      // Toast the messages
+      handleErrorResponse("Password must be at least 8 characters long");
       return;
     }
 
     if (password !== confirmPassword) {
-      console.log("Passwords do not match");
-      // Toast the messages
+      handleErrorResponse("Passwords do not match");
       return;
     }
 
     const body = {
-      password: password,
-      confirmPassword: confirmPassword,
+      newPassword: password,
+      newConfirmPassword: confirmPassword,
     };
 
     apiService
-      .post(API.auth.resetPassword, body)
+      .post(
+        API.auth.resetPassword,
+        body,
+        {},
+        {
+          Authorization: `Bearer ${token}`,
+        }
+      )
       .then((response) => {
-        // Toast successfully message
-        navigation.auth.login();
+        if (response.status === 201) {
+          handleSuccessResponse("Password reset successfully");
+
+          setTimeout(() => {
+            navigation.auth.login();
+          }, 500);
+        }
       })
       .catch((error) => {
         handleErrorResponse(error);
-        // Toast error
+      })
+      .finally(() => {
+        setIsLoading(false);
       });
   };
+
+  if (isLoading) {
+    return <LoadingOverlayComponents visible={isLoading} />;
+  }
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -156,4 +178,4 @@ const ForgotPasswordScreen = () => {
   );
 };
 
-export default ForgotPasswordScreen;
+export default ResetPasswordScreen;

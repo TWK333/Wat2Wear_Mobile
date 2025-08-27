@@ -17,14 +17,15 @@ import LogoWithName from "../../components/LogoWithName";
 import { API } from "../../config/API";
 import Colors from "../../constants/Colors";
 import { apiService } from "../../services/APIService";
-import handleErrorResponse from "../../util/handleErrorResponse";
 import styles from "./styles";
 import { navigation } from "../../util/navigation";
 import { useAuth } from "../../providers/AuthProvider";
+import { useToast } from "../../providers/ToastProvider";
 
 const LoginScreen = () => {
-  // Custom Hooks
+  // Provider
   const { login } = useAuth();
+  const { handleErrorResponse } = useToast();
 
   // State
   const [email, setEmail] = useState<string>("");
@@ -33,18 +34,21 @@ const LoginScreen = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const handleLogin = () => {
+    setIsLoading(true);
+
     if (!email || !password) {
+      handleErrorResponse("Email and Password are required");
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      // Show toast: "Please enter a valid email"
+      handleErrorResponse("Please enter a valid email");
       return;
     }
 
     if (password.length < 8) {
-      // Toast the messages
+      handleErrorResponse("Password must be at least 8 characters long");
       return;
     }
 
@@ -52,8 +56,6 @@ const LoginScreen = () => {
       email: email.trim(),
       password: password.trim(),
     };
-
-    setIsLoading(true);
 
     apiService
       .post(API.auth.login, body)
@@ -68,7 +70,6 @@ const LoginScreen = () => {
       })
       .catch((error) => {
         handleErrorResponse(error);
-        // Toast error
       })
       .finally(() => {
         setTimeout(() => {
@@ -128,7 +129,10 @@ const LoginScreen = () => {
         {/* Forgot Password */}
         <View style={styles.forgotPasswordContainer}>
           <Text style={styles.forgotPasswordText}>Forgot Password? </Text>
-          <TouchableOpacity onPress={() => navigation.auth.forgotPassword()}>
+          <TouchableOpacity
+            onPress={() => {
+              navigation.auth.forgotPassword();
+            }}>
             <Text style={styles.resetNowText}>Reset Now</Text>
           </TouchableOpacity>
         </View>
@@ -144,8 +148,8 @@ const LoginScreen = () => {
 
         {/* Social Login Buttons */}
         <View style={styles.socialButtonsContainer}>
-          {/* <GoogleAuthComponents /> */}
-          {/* <FacebookAuthComponents /> */}
+          <GoogleAuthComponents />
+          <FacebookAuthComponents />
         </View>
 
         {/* Sign Up Link */}

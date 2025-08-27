@@ -1,14 +1,22 @@
+import Constants from "expo-constants";
 import { useFonts } from "expo-font";
 import { Slot } from "expo-router";
+import { useEffect } from "react";
 import { StatusBar } from "react-native";
-import "react-native-reanimated";
+import {
+  configureReanimatedLogger,
+  ReanimatedLogLevel,
+} from "react-native-reanimated";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Provider as ReduxProvider } from "react-redux";
 import Colors from "../constants/Colors";
-import { store } from "../redux";
-import * as Linking from "expo-linking";
-import PermissionProvider from "../providers/PermissionProvider";
 import AuthProvider from "../providers/AuthProvider";
+import PermissionProvider from "../providers/PermissionProvider";
+import { store } from "../redux";
+import { OneSignal } from "react-native-onesignal";
+import * as Linking from "expo-linking";
+import { navigation } from "../util/navigation";
+import { ToastProvider } from "../providers/ToastProvider";
 
 const RootLayout = () => {
   const [loaded] = useFonts({
@@ -23,39 +31,57 @@ const RootLayout = () => {
     "Poppins-Thin": require("../assets/fonts/Poppins-Thin.ttf"),
   });
 
-  // // DeepLinking Handling
-  // useEffect(() => {
-  //   const handleDeepLinking = (url: string) => {
-  //     console.log("Testing");
-  //     const { path, queryParams } = Linking.parse(url);
-  //     console.log(path);
-  //     if (path === "(auth)/reset-password" && queryParams?.token) {
-  //       router.replace({
-  //         pathname: "/(auth)/ResetPassword",
-  //         params: { token: queryParams.token },
-  //       });
-  //     }
-  //   };
+  const ONESIGNAL_APP_ID = Constants.expoConfig?.extra?.oneSignalAppId;
 
-  //   const subscription = Linking.addEventListener("url", (event) => {
-  //     handleDeepLinking(event.url);
-  //   });
+  // DeepLinking Handling
+  useEffect(() => {
+    const handleDeepLinking = (url: string) => {
+      const { path, queryParams } = Linking.parse(url);
+      if (path === "ResetPassword" && queryParams?.token) {
+        navigation.auth.resetPassword(queryParams.token as string);
+      }
+    };
 
-  //   Linking.getInitialURL().then((url) => {
-  //     if (url) {
-  //       handleDeepLinking(url);
-  //     }
-  //   });
+    const subscription = Linking.addEventListener("url", (event) => {
+      handleDeepLinking(event.url);
+    });
 
-  //   return () => {
-  //     subscription?.remove();
-  //   };
-  // }, []);
+    Linking.getInitialURL().then((url) => {
+      if (url) {
+        handleDeepLinking(url);
+      }
+    });
+
+    return () => {
+      subscription?.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    const initOneSignal = async () => {
+      try {
+        // Set app ID
+        OneSignal.initialize(ONESIGNAL_APP_ID);
+
+        // Request permission - using the new API
+        await OneSignal.Notifications.requestPermission(false);
+      } catch (error) {
+        console.log("Failed to initialize OneSignal:", error);
+      }
+    };
+
+    initOneSignal();
+  }, []);
 
   if (!loaded) {
     // Async font loading only occurs in development.
     return null;
   }
+
+  configureReanimatedLogger({
+    level: ReanimatedLogLevel.error, // show only errors
+    strict: false, // disable strict warnings
+  });
 
   return (
     <SafeAreaProvider>
@@ -66,9 +92,11 @@ const RootLayout = () => {
         />
         <ReduxProvider store={store}>
           <PermissionProvider>
-            <AuthProvider>
-              <Slot />
-            </AuthProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <Slot />
+              </AuthProvider>
+            </ToastProvider>
           </PermissionProvider>
         </ReduxProvider>
       </SafeAreaView>

@@ -14,58 +14,9 @@ import { RootState } from "../../../redux";
 import { apiService } from "../../../services/APIService";
 import { TotalItemsPropsType } from "../../../types/TotalItemsType";
 import { WeatherDataType } from "../../../types/WeatherType";
-import handleErrorResponse from "../../../util/handleErrorResponse";
 import LoadingOverlayComponents from "../../../components/LoadingOverlayComponents";
 
-const dummyScheduledData = [
-  {
-    date: new Date("2025-07-27"),
-    scheduledOutfits: [
-      {
-        url: "https://res.cloudinary.com/dfeci0jwr/image/upload/v1751220383/wat2wear/clothing_items/retouch_2025021018140586.webp",
-      },
-      {
-        url: "https://res.cloudinary.com/dfeci0jwr/image/upload/v1751220383/wat2wear/clothing_items/retouch_2025021018140586.webp",
-      },
-      {
-        url: "https://res.cloudinary.com/dfeci0jwr/image/upload/v1751220383/wat2wear/clothing_items/retouch_2025021018140586.webp",
-      },
-      {
-        url: "https://res.cloudinary.com/dfeci0jwr/image/upload/v1751220383/wat2wear/clothing_items/retouch_2025021018140586.webp",
-      },
-      {
-        url: "https://res.cloudinary.com/dfeci0jwr/image/upload/v1751220383/wat2wear/clothing_items/retouch_2025021018140586.webp",
-      },
-      {
-        url: "https://res.cloudinary.com/dfeci0jwr/image/upload/v1751220383/wat2wear/clothing_items/retouch_2025021018140586.webp",
-      },
-    ],
-  },
-  {
-    date: new Date("2025-07-28"),
-    scheduledOutfits: [
-      {
-        url: "https://res.cloudinary.com/dfeci0jwr/image/upload/v1751220383/wat2wear/clothing_items/retouch_2025021018140586.webp",
-      },
-      {
-        url: "https://res.cloudinary.com/dfeci0jwr/image/upload/v1751220383/wat2wear/clothing_items/retouch_2025021018140586.webp",
-      },
-    ],
-  },
-  {
-    date: new Date("2025-11-29"),
-    scheduledOutfits: [
-      {
-        url: "https://res.cloudinary.com/dfeci0jwr/image/upload/v1751220383/wat2wear/clothing_items/retouch_2025021018140586.webp",
-      },
-      {
-        url: "https://res.cloudinary.com/dfeci0jwr/image/upload/v1751220383/wat2wear/clothing_items/retouch_2025021018140586.webp",
-      },
-    ],
-  },
-];
-
-const WeatherComponentSelector = createStructuredSelector(
+const homeSelector = createStructuredSelector(
   {
     weatherEnums: (state: RootState) =>
       state?.appEnums?.enumValues["weather-forecasts"]?.WeatherEnum ?? {},
@@ -77,7 +28,7 @@ const WeatherComponentSelector = createStructuredSelector(
 
 const HomeScreen = () => {
   // Redux
-  const { weatherEnums, location } = useSelector(WeatherComponentSelector);
+  const { weatherEnums, location } = useSelector(homeSelector);
 
   // State
   const [weatherData, setWeatherData] = useState<WeatherDataType[]>([]);
@@ -86,12 +37,23 @@ const HomeScreen = () => {
     [TotalItemsType.OUTFITS]: 0,
     [TotalItemsType.FAVOURITES]: 0,
   });
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   useEffect(() => {
-    getWeatherForecasting();
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        // Run both requests concurrently
+        await Promise.all([getWeatherForecasting(), getTotals()]);
+      } catch (error) {
+        console.log(error);
+      } finally {
+        // Only stop loading after both finish (success or error)
+        setIsLoading(false);
+      }
+    };
 
-    getTotals();
+    fetchData();
   }, []);
 
   const getWeatherForecasting = async () => {
@@ -99,60 +61,45 @@ const HomeScreen = () => {
     const latitude = location.latitude;
     const longitude = location.longitude;
 
-    apiService
-      .get(API.weatherForecasts.getDaily, {
-        longitude,
-        latitude,
-      })
+    return apiService
+      .get(API.weatherForecasts.getDaily, { longitude, latitude })
       .then((response) => {
         if (response.status === 200) {
-          // Toast Successfull Message
           setWeatherData(response.data.data);
         }
       })
       .catch((error) => {
-        // Toast error
-        handleErrorResponse(error);
+        console.log(error);
+      });
+  };
+
+  const getTotals = async () => {
+    return Promise.all([
+      apiService.get(API.clothingItems.totals),
+      apiService.get(API.outfits.totals),
+    ])
+      .then(([wardrobeRes, outfitsRes]) => {
+        if (wardrobeRes.status === 200 && outfitsRes.status === 200) {
+          setTotalItemsData({
+            [TotalItemsType.WARDROBE]: wardrobeRes.data.data.totalClothingItems,
+            [TotalItemsType.OUTFITS]: outfitsRes.data.data.totalOutfits,
+            [TotalItemsType.FAVOURITES]:
+              wardrobeRes.data.data.totalFavouriteItems +
+              outfitsRes.data.data.totalFavouriteOutfits,
+          });
+        }
       })
-      .finally(() => {
-        setIsLoading(false);
+      .catch((error) => {
+        console.log(error);
       });
   };
 
-  const getTotals = () => {
-    try {
-      // Get Wardrobe and Favourite Wardrobe Totals
-      apiService.get(API.clothingItems.totals).then((response) => {
-        if (response.status === 200) {
-          setTotalItemsData((prev) => ({
-            ...prev,
-            [TotalItemsType.WARDROBE]: response.data.data.totalClothingItems,
-            [TotalItemsType.FAVOURITES]:
-              prev.favourites + response.data.data.totalFavouriteItems, // Sum total favourite items
-          }));
-        }
-      });
-
-      // Get Outfits and Favourite Outfits Total
-      apiService.get(API.outfits.totals).then((response) => {
-        if (response.status === 200) {
-          setTotalItemsData((prev) => ({
-            ...prev,
-            [TotalItemsType.OUTFITS]: response.data.data.totalOutfits,
-            [TotalItemsType.FAVOURITES]:
-              prev.favourites + response.data.data.totalFavouriteOutfits, // Sum total favourite items
-          }));
-        }
-      });
-    } catch (error) {
-      handleErrorResponse(error);
-    }
-  };
+  if (isLoading) {
+    return <LoadingOverlayComponents visible={isLoading} />;
+  }
 
   return (
     <ScrollView style={styles.container}>
-      <LoadingOverlayComponents visible={isLoading} />
-
       <View>
         <WeatherComponent data={weatherData} weatherEnums={weatherEnums} />
         <View style={styles.weatherComponentsContainer}>
@@ -172,13 +119,7 @@ const HomeScreen = () => {
           <Text>Upcoming Outfits</Text>
         </Text>
         <View>
-          {dummyScheduledData.map((scheduled) => (
-            <UpcomingOutfitsComponent
-              key={scheduled.date.toISOString()}
-              date={scheduled.date}
-              scheduledOutfits={scheduled.scheduledOutfits}
-            />
-          ))}
+          <UpcomingOutfitsComponent />
         </View>
       </View>
       <View style={{ height: 100 }}></View>
@@ -188,7 +129,7 @@ const HomeScreen = () => {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    // flex: 1,
     paddingHorizontal: 13,
     backgroundColor: Colors.background,
   },

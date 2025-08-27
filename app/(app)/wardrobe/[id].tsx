@@ -4,14 +4,7 @@ import * as FileSystem from "expo-file-system";
 import { useLocalSearchParams } from "expo-router";
 import * as Sharing from "expo-sharing";
 import React, { useMemo, useState } from "react";
-import {
-  FlatList,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { FloatingAction } from "react-native-floating-action";
 import { useDispatch, useSelector } from "react-redux";
 import { createStructuredSelector } from "reselect";
@@ -30,22 +23,34 @@ import {
   capitalizeFirstLetter,
   extractItemLabel,
 } from "../../../util/extractItemLabel";
-import handleErrorResponse from "../../../util/handleErrorResponse";
 import { navigation } from "../../../util/navigation";
+import { setOutfit } from "../../../redux/outfit";
+import { useToast } from "../../../providers/ToastProvider";
 
 const wardrobeSelector = createStructuredSelector(
   {
     wardrobeData: (state: RootState) => state.wardrobe?.wardrobeValues ?? [],
+    outfitData: (state: RootState) => state.outfit?.outfitValues ?? [],
+    outfitSchedule: (state: RootState) =>
+      state.outfit?.outfitScheduleValues ?? [],
   },
   createSelector
 );
 
 const WardrobeItemDetailsScreen = () => {
   // Params
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, isOutfit } = useLocalSearchParams<{
+    id: string;
+    isOutfit: string;
+  }>();
+  const outfitFlag = isOutfit === "true";
+
+  // Provider
+  const { handleErrorResponse, handleSuccessResponse } = useToast();
 
   // Redux
-  const { wardrobeData } = useSelector(wardrobeSelector);
+  const { wardrobeData, outfitData, outfitSchedule } =
+    useSelector(wardrobeSelector);
   const dispatch = useDispatch();
 
   // State
@@ -54,19 +59,31 @@ const WardrobeItemDetailsScreen = () => {
 
   // Memoized variables
   const itemDetails = useMemo(() => {
-    const item = wardrobeData.filter((item) => {
-      return item.id === id;
-    });
+    const item = outfitFlag
+      ? outfitData.filter((item) => item.id === id)
+      : wardrobeData.filter((item) => item.id === id);
+
     return item[0];
-  }, [wardrobeData, id]);
+  }, [outfitFlag, outfitData, wardrobeData, id]);
 
   const isFavourite = useMemo(
     () => itemDetails?.isFavourite || false,
     [itemDetails]
   );
 
+  const disableDelete = useMemo(() => {
+    return outfitFlag
+      ? outfitSchedule.find((item) => item.outfit.id === id)
+      : outfitData.map((item) => item.clothingItems.find((i) => i.id === id));
+  }, [outfitFlag, outfitSchedule, outfitData, id]);
+
+  if (!itemDetails) return null;
+
   // Common variables
-  const labels = extractItemLabel(itemDetails?.details?.label || "");
+  const labels =
+    !outfitFlag && itemDetails && "details" in itemDetails
+      ? extractItemLabel(itemDetails.details?.label || "")
+      : [];
 
   const handleEdit = (
     name: string,
@@ -86,19 +103,43 @@ const WardrobeItemDetailsScreen = () => {
   };
 
   const handleDelete = () => {
+    const apiUrl = outfitFlag
+      ? API.outfits.delete.replace(":id", id)
+      : API.clothingItems.delete.replace(":id", id);
+
+    if (disableDelete) {
+      handleErrorResponse(
+        outfitFlag
+          ? "Cannot delete item, it is being used in outfit schedules"
+          : "Cannot delete item, it is being used in outfits"
+      );
+
+      return;
+    }
+
     apiService
-      .delete(API.clothingItems.delete.replace(":id", id))
+      .delete(apiUrl)
       .then((response) => {
         if (response.status === 200) {
-          // Remove the deleted item from the Redux store
-          dispatch(setWardrobe(wardrobeData.filter((item) => item.id !== id)));
+          if (outfitFlag) {
+            navigation.app.outfitPlanner();
 
-          navigation.goBack();
-          //   Toast success message
+            const items = outfitData.filter((item) => item.id !== id);
+            dispatch(setOutfit(items));
+            return;
+          }
+          navigation.app.wardrobe();
+
+          // Remove the deleted item from the Redux store
+          const items = wardrobeData.filter((item) => item.id !== id);
+          dispatch(setWardrobe(items));
+
+          handleSuccessResponse("Clothing item deleted successfully");
         }
       })
       .catch((error) => {
         handleErrorResponse(error);
+        navigation.app.wardrobe();
       });
   };
 
@@ -110,8 +151,7 @@ const WardrobeItemDetailsScreen = () => {
     try {
       // Check if sharing is available
       if (!(await Sharing.isAvailableAsync())) {
-        // Toast error message
-        // Alert.alert("Error", "Sharing is not available on this device");
+        handleErrorResponse("Sharing is not available on this device");
         return;
       }
 
@@ -122,7 +162,6 @@ const WardrobeItemDetailsScreen = () => {
         : ".jpg";
       const fileName = `item_${timestamp}${fileExtension}`;
       const fileUri = FileSystem.documentDirectory + fileName;
-      console.log("File URI:", fileUri);
 
       // Download the image
       const downloadResult = await FileSystem.downloadAsync(
@@ -131,8 +170,7 @@ const WardrobeItemDetailsScreen = () => {
       );
 
       if (downloadResult.status !== 200) {
-        // Toast error message
-        // Alert.alert("Error", "Failed to load image");
+        handleErrorResponse("Failed to load image");
         return;
       }
 
@@ -172,30 +210,49 @@ const WardrobeItemDetailsScreen = () => {
     details?: { size?: string; brand?: string };
     isFavourite?: boolean;
   }) => {
+    const apiUrl = outfitFlag
+      ? API.outfits.update.replace(":id", id)
+      : API.clothingItems.update.replace(":id", id);
+
     apiService
-      .patch(API.clothingItems.update.replace(":id", id), data)
+      .patch(apiUrl, data)
       .then((response) => {
         if (response.status === 200) {
-          // Update the item details in the Redux store
-          dispatch(
-            setWardrobe(
-              wardrobeData.map((item) =>
-                item.id === id
-                  ? {
-                      ...item,
-                      name: data.name ?? item.name,
-                      details: {
-                        ...item.details,
-                        size: data.details?.size ?? item.details.size,
-                        brand: data.details?.brand ?? item.details.brand,
-                      },
-                      isFavourite: data.isFavourite ?? item.isFavourite,
-                    }
-                  : item
+          if (outfitFlag) {
+            dispatch(
+              setOutfit(
+                outfitData.map((item) =>
+                  item.id === id
+                    ? {
+                        ...item,
+                        isFavourite: data.isFavourite ?? item.isFavourite,
+                      }
+                    : item
+                )
               )
-            )
-          );
-          //   Toast success message
+            );
+            handleSuccessResponse("Outfit updated successfully");
+          } else {
+            dispatch(
+              setWardrobe(
+                wardrobeData.map((item) =>
+                  item.id === id
+                    ? {
+                        ...item,
+                        name: data.name ?? item.name,
+                        details: {
+                          ...item.details,
+                          size: data.details?.size ?? item.details.size,
+                          brand: data.details?.brand ?? item.details.brand,
+                        },
+                        isFavourite: data.isFavourite ?? item.isFavourite,
+                      }
+                    : item
+                )
+              )
+            );
+            handleSuccessResponse("Clothing item updated successfully");
+          }
         }
       })
       .catch((error) => {
@@ -207,7 +264,7 @@ const WardrobeItemDetailsScreen = () => {
     <>
       <View style={styles.container}>
         {/* Header Section */}
-        <HeaderWithTitle title={"Item Details"} />
+        <HeaderWithTitle title={outfitFlag ? "Outfits" : "Item Details"} />
 
         <ScrollView
           contentContainerStyle={styles.scrollContent}
@@ -220,53 +277,52 @@ const WardrobeItemDetailsScreen = () => {
             />
           </View>
 
-          {/* Title & Chips */}
-          <View style={styles.headerSection}>
-            <Text numberOfLines={2} style={styles.itemTitle}>
-              {capitalizeFirstLetter(itemDetails?.name || "NaN")}
-            </Text>
+          {!outfitFlag && itemDetails && "details" in itemDetails && (
+            <>
+              {/* Title & Chips */}
+              <View style={styles.headerSection}>
+                <Text numberOfLines={2} style={styles.itemTitle}>
+                  {capitalizeFirstLetter(itemDetails?.name || "NaN")}
+                </Text>
 
-            <FlatList
-              contentContainerStyle={styles.chipsRow}
-              data={labels}
-              keyExtractor={(item) => item}
-              scrollEnabled={false}
-              horizontal={false}
-              renderItem={({ item }) => (
-                <View key={`itemDetails-${item}`} style={styles.chip}>
-                  <Text style={styles.chipText}>
-                    {capitalizeFirstLetter(item)}
-                  </Text>
+                <View style={styles.chipsRow}>
+                  {labels.map((item) => (
+                    <View key={`itemDetails-${item}`} style={styles.chip}>
+                      <Text style={styles.chipText}>
+                        {capitalizeFirstLetter(item)}
+                      </Text>
+                    </View>
+                  ))}
                 </View>
-              )}
-            />
-          </View>
+              </View>
 
-          {/* Details Card */}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Details</Text>
+              {/* Details Card */}
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>Details</Text>
 
-            <View style={styles.detailsRow}>
-              <View style={styles.detailCol}>
-                <Text style={styles.detailLabel}>Size</Text>
-                <Text style={styles.detailValue}>
-                  {itemDetails?.details?.size || "NaN"}
-                </Text>
+                <View style={styles.detailsRow}>
+                  <View style={styles.detailCol}>
+                    <Text style={styles.detailLabel}>Size</Text>
+                    <Text style={styles.detailValue}>
+                      {itemDetails?.details?.size || "NaN"}
+                    </Text>
+                  </View>
+                  <View style={styles.detailCol}>
+                    <Text style={styles.detailLabel}>Brand</Text>
+                    <Text style={styles.detailValue}>
+                      {itemDetails?.details?.brand || "NaN"}
+                    </Text>
+                  </View>
+                  <View style={styles.detailCol}>
+                    <Text style={styles.detailLabel}>Color</Text>
+                    <Text style={styles.detailValue}>
+                      {capitalizeFirstLetter(itemDetails?.color || "NaN")}
+                    </Text>
+                  </View>
+                </View>
               </View>
-              <View style={styles.detailCol}>
-                <Text style={styles.detailLabel}>Brand</Text>
-                <Text style={styles.detailValue}>
-                  {itemDetails?.details?.brand || "NaN"}
-                </Text>
-              </View>
-              <View style={styles.detailCol}>
-                <Text style={styles.detailLabel}>Color</Text>
-                <Text style={styles.detailValue}>
-                  {capitalizeFirstLetter(itemDetails?.color || "NaN")}
-                </Text>
-              </View>
-            </View>
-          </View>
+            </>
+          )}
 
           {/* Outfits */}
           <View></View>
@@ -280,11 +336,15 @@ const WardrobeItemDetailsScreen = () => {
               name: "delete",
               color: Colors.white,
             },
-            {
-              icon: <IconEdit />,
-              name: "edit",
-              color: Colors.white,
-            },
+            ...(!outfitFlag
+              ? [
+                  {
+                    icon: <IconEdit />,
+                    name: "edit",
+                    color: Colors.white,
+                  },
+                ]
+              : []),
             {
               icon: (
                 <Ionicons
@@ -360,9 +420,10 @@ const styles = StyleSheet.create({
   chipsRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
+    gap: 6,
   },
   chip: {
+    marginRight: 10,
     height: 28,
     paddingHorizontal: 12,
     borderRadius: 24,

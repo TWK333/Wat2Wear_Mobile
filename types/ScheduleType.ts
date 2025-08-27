@@ -1,4 +1,6 @@
+import { OutfitType } from "./OutfitType";
+
 export type UpcomingOutfitsPropsType = {
-  date: Date;
-  scheduledOutfits: { [key: string]: any }[];
+  scheduleDate: string;
+  outfits: OutfitType;
 };

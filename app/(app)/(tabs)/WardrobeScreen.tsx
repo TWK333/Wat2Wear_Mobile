@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import mime from "mime";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   FlatList,
   Image,
@@ -21,41 +21,48 @@ import ImagePickerModal from "../../../components/ImagePickerModal";
 import LoadingOverlayComponents from "../../../components/LoadingOverlayComponents";
 import { API } from "../../../config/API";
 import Colors from "../../../constants/Colors";
-import { WardrobeCategoryType } from "../../../constants/Enums";
+import {
+  EmptyComponentType,
+  WardrobeCategoryType,
+} from "../../../constants/Enums";
 import Fonts from "../../../constants/Fonts";
 import { apiService } from "../../../services/APIService";
 import {
   CategorizedWardrobe,
   WardrobeDataType,
 } from "../../../types/WardrobeType";
-import {
-  getCategoryDisplayTitle,
-  getCategoryItems,
-  sortingCategoryTypes,
-} from "../../../util/categoriesMapping";
-import handleErrorResponse from "../../../util/handleErrorResponse";
+import { getCategoryDisplayTitle } from "../../../util/categoriesMapping";
 import { useDispatch, useSelector } from "react-redux";
 import { setWardrobe } from "../../../redux/wardrobe";
 import { createSelector } from "@reduxjs/toolkit";
 import { createStructuredSelector } from "reselect";
 import { RootState } from "../../../redux";
 import { navigation } from "../../../util/navigation";
+import EmptyComponents from "../../../components/EmptyComponents";
+import { useToast } from "../../../providers/ToastProvider";
 
 const wardrobeSelector = createStructuredSelector(
   {
     wardrobeData: (state: RootState) => state.wardrobe?.wardrobeValues ?? [],
+    categorizedWardrobe: (state: RootState) =>
+      state.wardrobe?.categorizedWardrobeValues ?? {},
+    categoryType: (state: RootState) => state.wardrobe?.categoryType ?? [],
+    colorType: (state: RootState) => state.wardrobe?.colorType ?? [],
   },
   createSelector
 );
 
 const WardrobeScreen = () => {
+  // Provider
+  const { handleSuccessResponse, handleErrorResponse } = useToast();
+
   // Redux
   const dispatch = useDispatch();
-  const { wardrobeData } = useSelector(wardrobeSelector);
+  const { wardrobeData, categorizedWardrobe, categoryType, colorType } =
+    useSelector(wardrobeSelector);
 
   // Common State
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   // Show Modals State
   const [showImagePickerModal, setShowImagePickerModal] = useState(false);
@@ -71,10 +78,6 @@ const WardrobeScreen = () => {
   const [isNotCategorize, setIsNotCategorize] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedColors, setSelectedColors] = useState<string>("");
-
-  useEffect(() => {
-    getWardrobeData();
-  }, [isRefreshing]);
 
   const handleMoreButtonPress = (
     id: string[],
@@ -111,12 +114,11 @@ const WardrobeScreen = () => {
       )
       .then(async (response) => {
         if (response.status === 201) {
-          // Toast success: "Profile image updated successfully"
+          handleSuccessResponse("Clothing items added successfully");
           dispatch(setWardrobe([...wardrobeData, ...response.data.data]));
         }
       })
       .catch((error) => {
-        setIsRefreshing(true);
         // Can't identify the image
         handleErrorResponse(error);
       })
@@ -126,61 +128,11 @@ const WardrobeScreen = () => {
       });
   };
 
-  const getWardrobeData = () => {
-    apiService
-      .get(API.clothingItems.list)
-      .then((response) => {
-        if (response.data && response.data.data) {
-          dispatch(setWardrobe(response.data.data));
-        }
-      })
-      .catch((error) => {
-        handleErrorResponse(error);
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
-  };
-
-  // Compute categorized wardrobe, category types, and color types whenever Redux wardrobeData changes.
-  const { categorizedWardrobe, categoryType, colorType } = useMemo(() => {
-    const categorized: CategorizedWardrobe = {
-      [WardrobeCategoryType.TOP]: [],
-      [WardrobeCategoryType.BOTTOM]: [],
-      [WardrobeCategoryType.OUTERWEAR]: [],
-      [WardrobeCategoryType.DRESS]: [],
-      [WardrobeCategoryType.SHOE]: [],
-      [WardrobeCategoryType.ACCESSORY]: [],
-      [WardrobeCategoryType.BAG]: [],
-      [WardrobeCategoryType.OTHERS]: [],
-    };
-
-    const categories: WardrobeCategoryType[] = [];
-    const colors: string[] = [];
-
-    wardrobeData.forEach((item) => {
-      const type = item.type.toLowerCase();
-      const category = getCategoryItems(type);
-
-      categorized[category].push(item);
-
-      if (!categories.includes(category)) categories.push(category);
-      if (!colors.includes(item.color)) colors.push(item.color);
-    });
-
-    return {
-      categorizedWardrobe: categorized,
-      categoryType: sortingCategoryTypes(categories),
-      colorType: colors,
-    };
-  }, [wardrobeData]);
-
   /* Filtering Logic */
   // Filtered wardrobe based on search query
   const filteredWardrobe = useMemo(() => {
     if (!searchQuery) return null;
 
-    console.log("Search Query:", searchQuery);
     const searchText = searchQuery.toLowerCase().trim();
 
     return wardrobeData.filter((item) => {
@@ -359,14 +311,18 @@ const WardrobeScreen = () => {
         </TouchableOpacity>
       </View>
 
-      {/* Clothing Categories */}
-      <View
-        style={[
-          styles.categoriesContainer,
-          { paddingLeft: isNotCategorize ? 0 : 14 },
-        ]}>
-        {renderClothingCategory()}
-      </View>
+      {wardrobeData.length === 0 ? (
+        <EmptyComponents type={EmptyComponentType.WARDROBE} />
+      ) : (
+        // Clothing Categories
+        <View
+          style={[
+            styles.categoriesContainer,
+            { paddingLeft: isNotCategorize ? 0 : 14 },
+          ]}>
+          {renderClothingCategory()}
+        </View>
+      )}
 
       {/* Image Picker Modal */}
       <ImagePickerModal

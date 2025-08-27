@@ -16,22 +16,28 @@ import styles from "./styles";
 import IconBackButton from "../../assets/icons/IconBackButton";
 import { apiService } from "../../services/APIService";
 import { API } from "../../config/API";
-import handleErrorResponse from "../../util/handleErrorResponse";
+import LoadingOverlayComponents from "../../components/LoadingOverlayComponents";
+import { useToast } from "../../providers/ToastProvider";
 
 const ForgotPasswordScreen = () => {
+  // Provider
+  const { handleErrorResponse, handleSuccessResponse } = useToast();
+
+  // State
   const [email, setEmail] = useState<string>("");
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const handleForgotPassword = () => {
+    setIsLoading(true);
+
     if (!email) {
-      console.log("Please fill in all fields");
-      // Toast the messages
+      console.error("Email is required");
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      console.error("Invalid email format");
-      // Show toast: "Please enter a valid email"
+      handleErrorResponse("Please enter a valid email");
       return;
     }
 
@@ -39,11 +45,26 @@ const ForgotPasswordScreen = () => {
       email: email.trim().toLowerCase(),
     };
 
-    apiService.post(API.auth.forgotPassword, body).catch((error) => {
-      handleErrorResponse(error);
-      // Toast error
-    });
+    apiService
+      .post(API.auth.forgotPassword, body)
+      .then((response) => {
+        if (response.status === 201) {
+          handleSuccessResponse(
+            "The reset link has been sent, please check your email."
+          );
+        }
+      })
+      .catch((error) => {
+        handleErrorResponse(error);
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
   };
+
+  if (isLoading) {
+    return <LoadingOverlayComponents visible={isLoading} />;
+  }
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>

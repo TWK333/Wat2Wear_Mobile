@@ -10,6 +10,7 @@ import { View, Text, StyleSheet, FlatList } from "react-native";
 import Colors from "../../constants/Colors";
 import Fonts from "../../constants/Fonts";
 import extractDate from "../../util/extractDate";
+import { memo } from "react";
 
 const WeatherComponent = (props: WeatherPropsType) => {
   const { data, weatherEnums } = props;
@@ -41,42 +42,38 @@ const WeatherComponent = (props: WeatherPropsType) => {
 
   return (
     <View style={styles.container}>
-      {data.length > 0 && (
-        <>
-          <Text style={styles.date}>Today, {data[0].date}</Text>
-          <View style={styles.weatherContainer}>
-            {/* Render Today (index 0) */}
-            {data[0] && (
-              <View style={[styles.weather, { paddingTop: 5 }]}>
-                {getWeatherIcon(data[0].condition, 65)}
-                <Text style={styles.todayTemperature}>
-                  {data[0].minTemperature}/{data[0].maxTemperature} °C
-                </Text>
-              </View>
-            )}
-            <View style={styles.separator} />
-
-            {/* Horizontal FlatList for rest (index !== 0) */}
-            <FlatList
-              data={data?.slice(1) || []}
-              keyExtractor={(_, index) => (index + 1).toString()}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.flatListContent}
-              ItemSeparatorComponent={() => <View style={styles.separator} />}
-              renderItem={({ item }) => (
-                <View style={styles.weather}>
-                  <Text style={styles.nextDates}>{extractDate(item.date)}</Text>
-                  {getWeatherIcon(item.condition, 45)}
-                  <Text style={styles.nextTemperature}>
-                    {item.minTemperature}/{item.maxTemperature} °C
-                  </Text>
-                </View>
-              )}
-            />
+      <Text style={styles.date}>Today, {data[0]?.date}</Text>
+      <View style={styles.weatherContainer}>
+        {/* Render Today (index 0) */}
+        {data[0] && (
+          <View style={[styles.weather, { paddingTop: 5 }]}>
+            {getWeatherIcon(data[0].condition, 65)}
+            <Text style={styles.todayTemperature}>
+              {data[0].minTemperature}/{data[0].maxTemperature} °C
+            </Text>
           </View>
-        </>
-      )}
+        )}
+        <View style={styles.separator} />
+
+        {/* Horizontal FlatList for rest (index !== 0) */}
+        <FlatList
+          data={data?.slice(1) || []}
+          keyExtractor={(_, index) => (index + 1).toString()}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.flatListContent}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          renderItem={({ item }) => (
+            <View style={styles.weather}>
+              <Text style={styles.nextDates}>{extractDate(item.date)}</Text>
+              {getWeatherIcon(item.condition, 45)}
+              <Text style={styles.nextTemperature}>
+                {item.minTemperature}/{item.maxTemperature} °C
+              </Text>
+            </View>
+          )}
+        />
+      </View>
     </View>
   );
 };
@@ -136,4 +133,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default WeatherComponent;
+export default memo(WeatherComponent);

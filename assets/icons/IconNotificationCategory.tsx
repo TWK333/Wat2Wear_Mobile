@@ -3,7 +3,7 @@ import Svg, { G, Path, Defs, ClipPath, Rect } from "react-native-svg";
 import Colors from "../../constants/Colors";
 
 const IconNotificationsCategory = (props: any) =>
-  props.type === "weather" ? (
+  props.type === "weather_alerts" ? (
     <Svg
       width={18}
       height={18}

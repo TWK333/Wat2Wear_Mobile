@@ -45,7 +45,7 @@ export const API = {
     list: "/outfit-schedules",
     create: "/outfit-schedules/:outfitId",
     getById: "/outfit-schedules/:id",
-    getByUser: "/outfit-schedules/user",
+    getByUser: "/outfit-schedules/user/all",
     getByUserAndDate: "/outfit-schedules/user/:date",
     update: "/outfit-schedules/:id/update/:outfitId",
     delete: "/outfit-schedules/:id",

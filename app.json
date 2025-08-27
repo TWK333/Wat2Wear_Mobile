@@ -7,14 +7,10 @@
     "platforms": ["android"],
     "orientation": "portrait",
     "icon": "./assets/images/Wat2Wear_Icon.png",
-
     "scheme": "wat2wear",
     "deepLinking": true,
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "ios": {
-      "supportsTablet": true
-    },
     "android": {
       "package": "com.tang0921.wat2wear",
       "adaptiveIcon": {
@@ -30,21 +26,22 @@
       },
       "edgeToEdgeEnabled": false
     },
+    "ios": {
+      "bundleIdentifier": "com.tang0921.wat2wear",
+      "supportsTablet": false
+    },
     "web": {
       "bundler": "metro",
       "output": "static",
       "favicon": "./assets/images/Wat2Wear_Icon.png"
     },
+    "splash": {
+      "image": "./assets/images/Wat2Wear_Logo.png",
+      "backgroundColor": "#F4F7F7",
+      "resizeMode": "contain"
+    },
     "plugins": [
       "expo-router",
-      [
-        "expo-splash-screen",
-        {
-          "image": "./assets/images/Wat2Wear_Icon.png",
-          "resizeMode": "contain",
-          "backgroundColor": "#F4F7F7"
-        }
-      ],
       "expo-secure-store",
       "@react-native-google-signin/google-signin",
       [
@@ -56,7 +53,15 @@
           "scheme": "fb1072579601021975",
           "advertiserIDCollectionEnabled": false,
           "autoLogAppEventsEnabled": false,
-          "isAutoInitEnabled": true
+          "autoInitEnabled": true
+        }
+      ],
+      [
+        "onesignal-expo-plugin",
+        {
+          "mode": "development",
+          "smallIcons": ["./assets/images/Wat2Wear_Icon.png"],
+          "smallIconAccentColor": "#F4F7F7"
         }
       ]
     ],

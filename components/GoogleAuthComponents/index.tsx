@@ -3,18 +3,15 @@ import IconGoogleButton from "../../assets/icons/IconGoogleButton";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { apiService } from "../../services/APIService";
 import { API } from "../../config/API";
-import handleErrorResponse from "../../util/handleErrorResponse";
 import { useEffect } from "react";
 import Constants from "expo-constants";
-import { setSecureData } from "../../services/SecureStorageService";
-import { SecureStorageKey } from "../../config/SecureStorageKey";
-import { setUsers } from "../../redux/users";
-import { router } from "expo-router";
-import { useDispatch } from "react-redux";
-import { navigation } from "../../util/navigation";
+import { useAuth } from "../../providers/AuthProvider";
+import { useToast } from "../../providers/ToastProvider";
 
 const GoogleAuthComponents = () => {
-  const dispatch = useDispatch();
+  // Provider
+  const { login } = useAuth();
+  const { handleErrorResponse } = useToast();
 
   useEffect(() => {
     GoogleSignin.configure({
@@ -35,22 +32,15 @@ const GoogleAuthComponents = () => {
         })
         .then(async (response) => {
           if (response.status === 201) {
-            await setSecureData(
-              SecureStorageKey.ACCESS_TOKEN,
-              response.data.data.accessToken
+            login(
+              response.data.data.accessToken,
+              response.data.data.refreshToken,
+              response.data.data.user
             );
-            await setSecureData(
-              SecureStorageKey.REFRESH_TOKEN,
-              response.data.data.refreshToken
-            );
-            dispatch(setUsers(response.data.data.user));
-
-            navigation.app.tabs();
           }
         });
     } catch (error) {
       handleErrorResponse(error);
-      // Toast
     }
   };
 

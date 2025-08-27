@@ -1,3 +1,4 @@
+import mime from "mime";
 import { useCallback, useEffect, useState } from "react";
 import {
   Image,
@@ -8,11 +9,13 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import IconCamera from "../../../assets/icons/IconCamera";
 import IconLogout from "../../../assets/icons/IconLogout";
 import IconNotification from "../../../assets/icons/IconNotifications";
 import IconRightArrow from "../../../assets/icons/IconRightArrow";
 import EditProfileModal from "../../../components/EditProfileModal";
 import ImagePickerModal from "../../../components/ImagePickerModal";
+import LoadingOverlayComponents from "../../../components/LoadingOverlayComponents";
 import ToggleSwitch from "../../../components/ToggleSwitchComponents";
 import { API } from "../../../config/API";
 import { AsyncStorageKey } from "../../../config/AsyncStorageKey";
@@ -24,14 +27,29 @@ import { apiService } from "../../../services/APIService";
 import { getData, setData } from "../../../services/AsyncStorageService";
 import { PasswordType } from "../../../types/ProfileType";
 import { User, UserDetails } from "../../../types/UserType";
-import handleErrorResponse from "../../../util/handleErrorResponse";
-import IconCamera from "../../../assets/icons/IconCamera";
-import mime from "mime";
-import LoadingOverlayComponents from "../../../components/LoadingOverlayComponents";
+import { RootState } from "../../../redux";
+import { createSelector } from "@reduxjs/toolkit";
+import { createStructuredSelector } from "reselect";
+import { useDispatch, useSelector } from "react-redux";
+import { setEnableNotifications } from "../../../redux/settings";
+import { useToast } from "../../../providers/ToastProvider";
+
+const profileSelector = createStructuredSelector(
+  {
+    notificationSetting: (state: RootState) =>
+      state.settings?.enableNotifications ?? false,
+  },
+  createSelector
+);
 
 const ProfileScreen = () => {
   // Provider
   const { logout } = useAuth();
+  const { handleErrorResponse, handleSuccessResponse } = useToast();
+
+  // Redux
+  const { notificationSetting } = useSelector(profileSelector);
+  const dispatch = useDispatch();
 
   // State
   const [user, setUser] = useState<User>();
@@ -49,8 +67,6 @@ const ProfileScreen = () => {
     age: 0,
   });
   const [isFocused, setIsFocused] = useState<boolean>(false);
-  const [notificationEnabled, setNotificationEnabled] =
-    useState<boolean>(false);
   const [selectedType, setSelectedType] = useState<EditProfileModalType>(
     EditProfileModalType.EMAIL
   );
@@ -61,22 +77,7 @@ const ProfileScreen = () => {
 
   useEffect(() => {
     getUserInfo();
-    getUserSettings();
   }, []);
-
-  const getUserSettings = () => {
-    apiService
-      .get(API.userSettings.getById)
-      .then(async (response) => {
-        if (response.status === 200) {
-          setNotificationEnabled(response.data.data.allowNotification);
-        }
-      })
-      .catch((error) => {
-        handleErrorResponse(error);
-        // Toast error: "Failed to update settings"
-      });
-  };
 
   const getUserInfo = async () => {
     try {
@@ -87,7 +88,6 @@ const ProfileScreen = () => {
           .then((response) => {
             if (response.status === 200) {
               setUserInfo(response.data.data);
-              return;
             }
           })
           .catch((error) => {
@@ -113,6 +113,8 @@ const ProfileScreen = () => {
   };
 
   const handleDetailsUpdate = () => {
+    setIsLoading(true);
+
     const body = {
       name: name,
       details: {
@@ -122,22 +124,19 @@ const ProfileScreen = () => {
       },
     };
 
-    setIsLoading(true);
-
     apiService
       .patch(API.users.update, body)
       .then(async (response) => {
         if (response.status === 200) {
-          // Toast success: "Profile updated successfully"
           await setData(AsyncStorageKey.USER, {
             ...user,
             ...body,
           });
+          handleSuccessResponse("Profile updated successfully");
         }
       })
       .catch((error) => {
         handleErrorResponse(error);
-        // Toast error: "Failed to update profile"
       })
       .finally(() => {
         setIsLoading(false);
@@ -149,6 +148,8 @@ const ProfileScreen = () => {
       type: EditProfileModalType,
       values: { email?: string; password?: PasswordType }
     ) => {
+      setIsLoading(true);
+
       if (type === EditProfileModalType.EMAIL) {
         const email = values.email?.trim() ?? "";
 
@@ -163,15 +164,13 @@ const ProfileScreen = () => {
           return;
         }
 
-        setIsLoading(true);
-
         apiService
           .patch(API.users.update, {
             email: email,
           })
           .then(async (response) => {
             if (response.status === 200) {
-              // Toast success: "Email updated successfully"
+              handleSuccessResponse("Email updated successfully");
               await setData(AsyncStorageKey.USER, {
                 ...user,
                 email: email,
@@ -183,7 +182,6 @@ const ProfileScreen = () => {
           })
           .catch((error) => {
             handleErrorResponse(error);
-            // Toast error: "Failed to update email"
           })
           .finally(() => {
             setIsLoading(false);
@@ -192,7 +190,7 @@ const ProfileScreen = () => {
         const pwd = values.password!;
 
         if (!pwd.oldPassword || !pwd.newPassword || !pwd.confirmPassword) {
-          // Show toast: "Please fill in all password fields"
+          handleErrorResponse("Please fill in all password fields");
           return;
         }
 
@@ -201,16 +199,14 @@ const ProfileScreen = () => {
           pwd.newPassword.length < 8 ||
           pwd.confirmPassword.length < 8
         ) {
-          // Toast the messages
+          handleErrorResponse("Passwords must be at least 8 characters long");
           return;
         }
 
         if (pwd.newPassword !== pwd.confirmPassword) {
-          // Toast Error: Passwords do not match
+          handleErrorResponse("Passwords do not match");
           return;
         }
-
-        setIsLoading(true);
 
         apiService
           .patch(API.users.update, {
@@ -226,12 +222,11 @@ const ProfileScreen = () => {
               });
 
               setOpenEditModal(false);
-              // Toast success: "Password updated successfully"
+              handleSuccessResponse("Password updated successfully");
             }
           })
           .catch((error) => {
             handleErrorResponse(error);
-            // Toast error: "Failed to update password"
           })
           .finally(() => {
             setIsLoading(false);
@@ -241,25 +236,23 @@ const ProfileScreen = () => {
     [user]
   );
 
-  const handleToggleSettings = useCallback((newValue: boolean) => {
-    apiService
-      .patch(API.userSettings.update, {
-        allowNotification: newValue,
-      })
-      .then(async (response) => {
-        if (response.status === 200) {
-          // Toast success: "Settings updated successfully"
-          setNotificationEnabled(newValue);
-        }
-      })
-      .catch((error) => {
-        handleErrorResponse(error);
-        // Toast error: "Failed to update settings"
-      });
-  }, []);
+  const handleToggleSettings = useCallback(
+    (newValue: boolean) => {
+      dispatch(setEnableNotifications(newValue)); // optimistic update
+      apiService
+        .patch(API.userSettings.update, { allowNotification: newValue })
+        .catch((error) => {
+          handleErrorResponse(error);
+          dispatch(setEnableNotifications(!newValue)); // rollback
+        });
+    },
+    [dispatch]
+  );
 
   const handleImageSelected = useCallback(
     (imageUri: string) => {
+      setIsLoading(true);
+
       const mimeType = mime.getType(imageUri) || "application/octet-stream";
 
       const formData = new FormData();
@@ -268,8 +261,6 @@ const ProfileScreen = () => {
         name: imageUri.split("/").pop(), // Extract file name from URI
         type: mimeType, // Dynamic MIME type
       } as any);
-
-      setIsLoading(true);
 
       apiService
         .patch(
@@ -282,7 +273,7 @@ const ProfileScreen = () => {
         )
         .then(async (response) => {
           if (response.status === 200) {
-            // Toast success: "Profile image updated successfully"
+            handleSuccessResponse("Profile image updated successfully");
             await setData(AsyncStorageKey.USER, {
               ...user,
               imageUrl: response.data.imageUrl,
@@ -293,7 +284,6 @@ const ProfileScreen = () => {
         })
         .catch((error) => {
           handleErrorResponse(error);
-          // Toast error: "Failed to update profile image"
         })
         .finally(() => {
           setIsLoading(false);
@@ -308,13 +298,12 @@ const ProfileScreen = () => {
       .post(API.auth.logout, {})
       .then(async (response) => {
         if (response.status === 201) {
-          // Toast success: "Logged out successfully"
           logout();
+          handleSuccessResponse("Logged out successfully");
         }
       })
       .catch((error) => {
         handleErrorResponse(error);
-        // Toast error: "Failed to log out"
       })
       .finally(() => {
         setIsLoading(false);
@@ -454,7 +443,7 @@ const ProfileScreen = () => {
               </View>
 
               <ToggleSwitch
-                value={notificationEnabled}
+                value={notificationSetting}
                 onToggle={handleToggleSettings}
               />
             </View>
@@ -519,6 +508,7 @@ const styles = StyleSheet.create({
   },
   profileImageContainer: {
     position: "relative",
+    alignSelf: "center",
   },
   profileImage: {
     borderRadius: 64,
@@ -527,14 +517,14 @@ const styles = StyleSheet.create({
     boxShadow: `2px 4px 4px ${Colors.blackShadow}`,
   },
   cameraIconWrapper: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
     backgroundColor: Colors.dark,
     padding: 6,
     borderRadius: 16,
   },
   cameraIcon: {
-    position: "absolute",
-    bottom: 0,
-    right: 0,
     boxShadow: `2px 4px 6px ${Colors.blackShadow}`,
     borderRadius: 16,
   },
@@ -655,7 +645,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   logoutButton: {
-    height: 50,
+    height: 55,
     width: "100%",
     flexDirection: "row",
     backgroundColor: Colors.dark,
@@ -668,7 +658,7 @@ const styles = StyleSheet.create({
     paddingTop: 4,
     color: Colors.white,
     fontFamily: Fonts.PoppinsBold,
-    fontSize: 16,
+    fontSize: 18,
   },
 });
 

@@ -6,14 +6,15 @@ export const navigation = {
     login: () => router.replace("/(auth)"),
     register: () => router.replace("/(auth)/Register"),
     forgotPassword: () => router.replace("/(auth)/ForgotPassword"),
-    resetPassword: () => router.replace("/(auth)"),
-    logout: () => router.replace("../(auth)"),
+    resetPassword: (token: string) =>
+      router.push(`/(auth)/ResetPassword?token=${token}`),
+    logout: () => router.replace("/(auth)"),
   },
 
   // Main App Routes
   app: {
-    home: () => router.replace("/"),
-    tabs: () => router.replace("../(tabs)"),
+    home: () => router.replace("/(app)/(tabs)"),
+    tabs: () => router.replace("/(app)/(tabs)"),
     profile: () => router.replace("/(app)/(tabs)/ProfilesScreen"),
     wardrobe: () => router.replace("/(app)/(tabs)/WardrobeScreen"),
     outfitPlanner: () => router.replace("/(app)/(tabs)/OutfitPlannerScreen"),
@@ -22,9 +23,10 @@ export const navigation = {
 
   // Push Navigation
   push: {
-    home: () => router.push("/"),
-    notifications: () => router.push("../../../(app)/notifications"),
-    wardrobeDetails: (id: string) => router.push(`../../(app)/wardrobe/${id}`),
+    home: () => router.push("/(app)/(tabs)"),
+    notifications: () => router.push("/(app)/notifications"),
+    wardrobeDetails: (id: string, isOutfit?: boolean) =>
+      router.push(`/(app)/wardrobe/${id}?isOutfit=${isOutfit ?? false}`),
   },
 
   // Utility Methods
@@ -33,9 +35,9 @@ export const navigation = {
   // Conditional Navigation
   navigateAfterAuth: (isAuthenticated: boolean) => {
     if (isAuthenticated) {
-      router.replace("../(tabs)");
+      router.replace("/(app)/(tabs)");
     } else {
-      router.replace("../(auth)");
+      router.replace("/(auth)");
     }
   },
 };

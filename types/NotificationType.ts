@@ -1,9 +1,7 @@
-import { Timestamp } from "react-native-reanimated/lib/typescript/commonTypes";
-
 export type NotificationType = {
-  id: number;
-  userId: number;
-  scheduleId: number;
+  id: string;
+  userId: string;
+  scheduleId: string;
   oneSignalId: string;
   type: string;
   title: string;

@@ -1,15 +1,21 @@
 import { configureStore } from "@reduxjs/toolkit";
-import enumValues from "./enums";
-import userValues from "./users";
-import common from "./common";
-import wardrobeValues from "./wardrobe";
+import enumSliceReducer from "./enums";
+import userSliceReducer from "./users";
+import commonSliceReducer from "./common";
+import wardrobeSliceReducer from "./wardrobe";
+import outfitSliceReducer from "./outfit";
+import notificationSliceReducer from "./notifications";
+import settingsSliceReducer from "./settings";
 
 export const store = configureStore({
   reducer: {
-    appEnums: enumValues,
-    users: userValues,
-    common: common,
-    wardrobe: wardrobeValues,
+    appEnums: enumSliceReducer,
+    users: userSliceReducer,
+    common: commonSliceReducer,
+    wardrobe: wardrobeSliceReducer,
+    outfit: outfitSliceReducer,
+    notifications: notificationSliceReducer,
+    settings: settingsSliceReducer,
   },
   middleware: (getDefaultMiddleware) => {
     return getDefaultMiddleware({

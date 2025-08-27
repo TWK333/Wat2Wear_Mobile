@@ -30,7 +30,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="OutfitPlannerScreen"
           options={{
-            tabBarLabel: () => null,
+            title: "",
           }}
         />
         <Tabs.Screen
@@ -45,13 +45,13 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   tabContainer: {
-    height: 96,
-    paddingTop: 18,
+    height: 110,
+    paddingTop: 24,
     paddingHorizontal: 16,
-    paddingBottom: 0,
     backgroundColor: Colors.background,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
+    boxShadow: `0 -4px 10px ${Colors.blackShadow}`,
   },
   tabBarLabel: {
     fontFamily: Fonts.PoppinsSemiBold,

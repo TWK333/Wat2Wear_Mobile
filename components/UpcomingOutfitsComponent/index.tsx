@@ -1,37 +1,69 @@
 import { memo } from "react";
-import { View, Text, StyleSheet, Image, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, Image, FlatList } from "react-native";
 import Colors from "../../constants/Colors";
 import Fonts from "../../constants/Fonts";
-import { UpcomingOutfitsPropsType } from "../../types/ScheduleType";
 import extractDate from "../../util/extractDate";
+import { RootState } from "../../redux";
+import { createSelector } from "@reduxjs/toolkit";
+import { useSelector } from "react-redux";
+import { createStructuredSelector } from "reselect";
+import EmptyComponents from "../EmptyComponents";
+import { EmptyComponentType } from "../../constants/Enums";
 
-const UpcomingOutfitsComponent = (props: UpcomingOutfitsPropsType) => {
-  const { date, scheduledOutfits } = props;
+const homeSelector = createStructuredSelector(
+  {
+    outfitScheduleData: (state: RootState) =>
+      state.outfit?.outfitScheduleValues ?? [],
+  },
+  createSelector
+);
+
+const UpcomingOutfitsComponent = () => {
+  // Redux
+  const { outfitScheduleData } = useSelector(homeSelector);
+
+  const formatDate = (date: string) => {
+    const dateObj = new Date(date);
+    return extractDate(
+      dateObj.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    );
+  };
+
+  if (outfitScheduleData.length === 0) {
+    return <EmptyComponents type={EmptyComponentType.OUTFIT} />;
+  }
 
   return (
-    <TouchableOpacity onPress={() => {}} style={styles.container}>
-      <View style={styles.scheduledOutfitsContainer}>
-        <Text style={styles.dateText}>
-          {extractDate(
-            date.toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })
-          )}
-        </Text>
-        <View style={styles.imagesContainer}>
-          {scheduledOutfits.map((outfit: any, index: number) => (
-            <View key={index}>
-              <Image
-                source={{ uri: outfit.url }}
-                style={{ width: 35, height: 35 }}
+    <>
+      {outfitScheduleData.map((scheduledItem) => {
+        const formattedData = formatDate(scheduledItem.scheduleDate);
+
+        return (
+          <View key={scheduledItem.id} style={styles.container}>
+            <View style={styles.scheduledOutfitsContainer}>
+              <Text style={styles.dateText}>{formattedData}</Text>
+              <FlatList
+                data={scheduledItem.outfit.clothingItems}
+                renderItem={({ item }) => (
+                  <View key={item.id}>
+                    <Image
+                      source={{ uri: item.imageUrl }}
+                      style={{ width: 50, height: 50 }}
+                    />
+                  </View>
+                )}
+                keyExtractor={(item) => item.id}
+                horizontal
               />
             </View>
-          ))}
-        </View>
-      </View>
-    </TouchableOpacity>
+          </View>
+        );
+      })}
+    </>
   );
 };
 
@@ -40,7 +72,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
     borderRadius: 24,
     paddingVertical: 9,
-    paddingLeft: 8,
+    paddingHorizontal: 16,
     height: 65,
     marginBottom: 8,
     justifyContent: "center",
@@ -57,7 +89,7 @@ const styles = StyleSheet.create({
   },
   imagesContainer: {
     flexDirection: "row",
-    gap: 3,
+    gap: 4,
   },
 });
 

@@ -1,5 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
-import React, { useEffect } from "react";
+import React from "react";
 import {
   Modal,
   StyleSheet,
@@ -11,9 +11,9 @@ import {
 import Colors from "../../constants/Colors";
 import Fonts from "../../constants/Fonts";
 import IconCancel from "../../assets/icons/IconCancel";
-import handleErrorResponse from "../../util/handleErrorResponse";
 import IconCamera from "../../assets/icons/IconCamera";
 import IconImages from "../../assets/icons/IconImages";
+import { useToast } from "../../providers/ToastProvider";
 
 interface ImagePickerModalProps {
   visible: boolean;
@@ -28,25 +28,8 @@ const ImagePickerModal: React.FC<ImagePickerModalProps> = ({
   onImageSelected,
   allowsMultipleSelection,
 }) => {
-  useEffect(() => {
-    // Request permissions when modal opens
-    if (visible) {
-      requestPermissions();
-    }
-  }, [visible]);
-
-  const requestPermissions = async () => {
-    // Request camera permission
-    const cameraPermission = await ImagePicker.requestCameraPermissionsAsync();
-
-    // Request media library permission
-    const mediaLibraryPermission =
-      await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-    if (!cameraPermission.granted || !mediaLibraryPermission.granted) {
-      console.log("Camera or media library permission not granted");
-    }
-  };
+  // Provider
+  const { handleErrorResponse } = useToast();
 
   const takePhoto = async () => {
     try {
@@ -196,7 +179,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontFamily: Fonts.PoppinsSemiBold,
-    color: Colors.dark,
+    color: Colors.primary,
   },
   optionsContainer: {
     flexDirection: "row",

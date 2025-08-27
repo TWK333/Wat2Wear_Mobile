@@ -6,17 +6,18 @@ import {
   useEffect,
   useState,
 } from "react";
-import { getSecureData, setSecureData } from "../services/SecureStorageService";
-import { SecureStorageKey } from "../config/SecureStorageKey";
-import { clearData, getData, setData } from "../services/AsyncStorageService";
-import { AsyncStorageKey } from "../config/AsyncStorageKey";
 import { useDispatch, useSelector } from "react-redux";
-import { RootState } from "../redux";
 import { createSelector, createStructuredSelector } from "reselect";
-import handleErrorResponse from "../util/handleErrorResponse";
-import { navigation } from "../util/navigation";
+import { AsyncStorageKey } from "../config/AsyncStorageKey";
+import { SecureStorageKey } from "../config/SecureStorageKey";
+import { RootState } from "../redux";
 import { setLogout } from "../redux/common";
-import { User } from "@react-native-google-signin/google-signin";
+import { clearData, getData, setData } from "../services/AsyncStorageService";
+import { getSecureData, setSecureData } from "../services/SecureStorageService";
+import { navigation } from "../util/navigation";
+import { OneSignal } from "react-native-onesignal";
+import { User } from "../types/UserType";
+import { useToast } from "./ToastProvider";
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -47,7 +48,13 @@ const authSelector = createStructuredSelector(
 );
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
+  // Provider
+  const { handleErrorResponse, handleSuccessResponse } = useToast();
+
+  // Redux
   const dispatch = useDispatch();
+
+  // State
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const segments = useSegments();
@@ -61,7 +68,14 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       const token = await getSecureData(SecureStorageKey.ACCESS_TOKEN);
       const user = await getData(AsyncStorageKey.USER);
 
-      setIsAuthenticated(!!(token && user));
+      if (token && user) {
+        setIsAuthenticated(true);
+
+        // Login user with external ID
+        OneSignal.login(user.id.toString());
+      } else {
+        setIsAuthenticated(false);
+      }
     } catch (error) {
       handleErrorResponse(error);
       setIsAuthenticated(false);
@@ -80,6 +94,9 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       await setSecureData(SecureStorageKey.REFRESH_TOKEN, refreshToken);
       await setData(AsyncStorageKey.USER, user);
 
+      // Login user with external ID
+      OneSignal.login(user.id.toString());
+      handleSuccessResponse("Login Successful");
       setIsAuthenticated(true);
     } catch (error) {
       handleErrorResponse(error);
@@ -93,6 +110,9 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       await clearData();
       dispatch(setLogout(true));
 
+      OneSignal.logout();
+      handleSuccessResponse("Logout Successful");
+
       setIsAuthenticated(false);
 
       // Navigate to auth
@@ -105,14 +125,6 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   //    Check Auth Status
   useEffect(() => {
     checkAuthStatus();
-  }, []);
-
-  //   Logout
-  useEffect(() => {
-    if (!isLogout) {
-      return;
-    }
-    setIsAuthenticated(false);
   }, [isLogout]);
 
   // Handle navigation based on auth state
@@ -122,8 +134,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const inAuthGroup = segments[0] === "(auth)";
-
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !inAuthGroup) {
       navigation.auth.login();
     } else if (isAuthenticated && inAuthGroup) {
       navigation.app.tabs();

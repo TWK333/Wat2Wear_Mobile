@@ -8,7 +8,6 @@ import {
   View,
 } from "react-native";
 import Colors from "../../../constants/Colors";
-import handleErrorResponse from "../../../util/handleErrorResponse";
 import { apiService } from "../../../services/APIService";
 import { API } from "../../../config/API";
 import { FavouriteType } from "../../../types/FavouriteType";
@@ -17,24 +16,31 @@ import { createSelector } from "@reduxjs/toolkit";
 import { createStructuredSelector } from "reselect";
 import { useSelector } from "react-redux";
 import { navigation } from "../../../util/navigation";
+import EmptyComponents from "../../../components/EmptyComponents";
+import { EmptyComponentType } from "../../../constants/Enums";
+import { useToast } from "../../../providers/ToastProvider";
 
 const wardrobeSelector = createStructuredSelector(
   {
     wardrobeData: (state: RootState) => state.wardrobe?.wardrobeValues ?? [],
+    outfitData: (state: RootState) => state.outfit?.outfitValues ?? [],
   },
   createSelector
 );
 
 const FavouritesScreen = () => {
+  // Provider
+  const { handleErrorResponse } = useToast();
+
   // Redux
-  const { wardrobeData } = useSelector(wardrobeSelector);
+  const { wardrobeData, outfitData } = useSelector(wardrobeSelector);
 
   // State
   const [favouriteData, setFavouriteData] = React.useState<FavouriteType>([]);
 
   useEffect(() => {
     getFavouriteData();
-  }, [wardrobeData]);
+  }, [wardrobeData, outfitData]);
 
   const getFavouriteData = async () => {
     try {
@@ -50,31 +56,27 @@ const FavouritesScreen = () => {
         });
 
       // Fetch outfits that are marked as favourite
-      // const outfitFavourited = await apiService
-      //   .get(API.outfits.list, {
-      //     isFavourite: true,
-      //   })
-      //   .then((response) => {
-      //     if (response.status === 200) {
-      //       return response.data.data;
-      //     }
-      //   });
+      const outfitFavourited = await apiService
+        .get(API.outfits.list, {
+          isFavourite: true,
+        })
+        .then((response) => {
+          if (response.status === 200) {
+            return response.data.data;
+          }
+        });
 
-      // if (!!clothingItemFavourited || !!outfitFavourited) {
-      //   const favourites: FavouriteType = [
-      //     ...(clothingItemFavourited ?? undefined),
-      //     ...(outfitFavourited ?? undefined),
-      //   ].sort(
-      //     (a, b) =>
-      //       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      //   );
+      if (!!clothingItemFavourited || !!outfitFavourited) {
+        const favourites: FavouriteType = [
+          ...(clothingItemFavourited ?? undefined),
+          ...(outfitFavourited ?? undefined),
+        ].sort(
+          (a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
 
-      //   setFavouriteData(favourites);
-      // }
-
-      const favourites: FavouriteType = [...clothingItemFavourited];
-
-      setFavouriteData(favourites);
+        setFavouriteData(favourites);
+      }
     } catch (error) {
       handleErrorResponse(error);
     }
@@ -82,31 +84,43 @@ const FavouritesScreen = () => {
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Favourites Grid */}
-      <View style={styles.favouritesContainer}>
-        {favouriteData.map((favouriteItem, index) => (
-          <View key={`favourite-${index}`}>
-            <View
-              key={`${favouriteItem.id}-${index}`}
-              style={styles.imageWrapper}>
-              <TouchableOpacity
-                onPress={() => {
-                  navigation.push.wardrobeDetails(favouriteItem.id.toString());
-                }}>
-                <Image
-                  source={{ uri: favouriteItem.imageUrl }}
-                  style={styles.favouriteImage}
-                />
-              </TouchableOpacity>
+      {favouriteData.length === 0 ? (
+        <EmptyComponents type={EmptyComponentType.FAVOURITES} />
+      ) : (
+        <View style={styles.favouritesContainer}>
+          {favouriteData.map((favouriteItem, index) => (
+            <View key={`favourite-${index}`}>
+              <View
+                key={`${favouriteItem.id}-${index}`}
+                style={styles.imageWrapper}>
+                <TouchableOpacity
+                  onPress={() => {
+                    if ("type" in favouriteItem) {
+                      navigation.push.wardrobeDetails(
+                        favouriteItem.id.toString()
+                      );
+                    } else {
+                      navigation.push.wardrobeDetails(
+                        favouriteItem.id.toString(),
+                        true
+                      );
+                    }
+                  }}>
+                  <Image
+                    source={{ uri: favouriteItem.imageUrl }}
+                    style={styles.favouriteImage}
+                  />
+                </TouchableOpacity>
 
-              {/* Heart Icon */}
-              <View style={styles.heartIconContainer}>
-                <Ionicons name="heart" size={18} color={Colors.warning} />
+                {/* Heart Icon */}
+                <View style={styles.heartIconContainer}>
+                  <Ionicons name="heart" size={18} color={Colors.warning} />
+                </View>
               </View>
             </View>
-          </View>
-        ))}
-      </View>
+          ))}
+        </View>
+      )}
     </ScrollView>
   );
 };

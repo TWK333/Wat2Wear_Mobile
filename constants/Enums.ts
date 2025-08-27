@@ -19,3 +19,10 @@ export enum WardrobeCategoryType {
   BAG = "bag",
   OTHERS = "others",
 }
+
+export enum EmptyComponentType {
+  OUTFIT = "outfit",
+  WARDROBE = "wardrobe",
+  SCHEDULE = "schedule",
+  FAVOURITES = "favourites",
+}

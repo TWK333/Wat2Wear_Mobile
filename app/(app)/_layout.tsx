@@ -1,14 +1,29 @@
-import { Stack } from "expo-router";
-import { useAuth } from "../../providers/AuthProvider";
-import SplashScreen from "../splash";
-import { useEffect } from "react";
+import { createSelector } from "@reduxjs/toolkit";
 import * as Location from "expo-location";
-import { useDispatch } from "react-redux";
-import { setLocation } from "../../redux/common";
-import { apiService } from "../../services/APIService";
+import { Stack } from "expo-router";
+import { useEffect } from "react";
+import { OneSignal } from "react-native-onesignal";
+import { useDispatch, useSelector } from "react-redux";
+import { createStructuredSelector } from "reselect";
 import { API } from "../../config/API";
+import { useAuth } from "../../providers/AuthProvider";
+import { RootState } from "../../redux";
+import { setLocation } from "../../redux/common";
 import { setAppEnums } from "../../redux/enums";
-import handleErrorResponse from "../../util/handleErrorResponse";
+import { setNotifications } from "../../redux/notifications";
+import { setOutfit, setOutfitSchedule } from "../../redux/outfit";
+import { setEnableNotifications } from "../../redux/settings";
+import { setWardrobe } from "../../redux/wardrobe";
+import { apiService } from "../../services/APIService";
+import SplashScreen from "../splash";
+
+const tabSelector = createStructuredSelector(
+  {
+    notificationSetting: (state: RootState) =>
+      state.settings?.enableNotifications ?? false,
+  },
+  createSelector
+);
 
 export default function AppLayout() {
   // Provider
@@ -16,26 +31,112 @@ export default function AppLayout() {
 
   // Redux
   const dispatch = useDispatch();
+  const { notificationSetting } = useSelector(tabSelector);
 
   useEffect(() => {
-    const getAppEnums = async () => {
-      apiService
-        .get(API.enums.list)
-        .then((response) => {
-          dispatch(setAppEnums(response.data.data));
-        })
-        .catch((error) => {
-          //  Toast error
-          handleErrorResponse(error);
-        });
+    if (!isAuthenticated) {
+      return;
+    }
+    getUserLocation();
+    getAppEnums();
+    getUserSettings();
+    getWardrobeData();
+    getOutfitData();
+    getOutfitScheduleData();
+    getNotificationData();
+  }, []);
+
+  useEffect(() => {
+    OneSignal.User.addTag(
+      "notifications_enabled",
+      notificationSetting ? "true" : "false"
+    );
+  }, [notificationSetting]);
+
+  useEffect(() => {
+    const onForeground = (event: any) => {
+      event.getNotification().display(); // Always display
+      getNotificationData(); // Always refresh in-app notification data if new notification is coming in
     };
 
-    getAppEnums();
-  }, [dispatch]);
-
-  useEffect(() => {
-    getUserLocation();
+    OneSignal.Notifications.addEventListener(
+      "foregroundWillDisplay",
+      onForeground
+    );
+    return () => {
+      OneSignal.Notifications.removeEventListener(
+        "foregroundWillDisplay",
+        onForeground
+      );
+    };
   }, []);
+
+  const getUserSettings = async () => {
+    return await apiService
+      .get(API.userSettings.getById)
+      .then((response) => {
+        if (response.status === 200) {
+          dispatch(
+            setEnableNotifications(response.data.data.allowNotification)
+          );
+        }
+      })
+      .catch((error) => {
+        console.log(error);
+      });
+  };
+
+  const getAppEnums = async () => {
+    apiService
+      .get(API.enums.list)
+      .then((response) => {
+        if (response.status === 200) {
+          dispatch(setAppEnums(response.data.data));
+        }
+      })
+      .catch((error) => {
+        console.log(error);
+      });
+  };
+
+  const getWardrobeData = () => {
+    apiService
+      .get(API.clothingItems.list)
+      .then((response) => {
+        if (response.status === 200) {
+          dispatch(setWardrobe(response.data.data));
+        }
+      })
+      .catch((error) => {
+        console.log(error);
+      });
+  };
+
+  const getOutfitData = () => {
+    apiService
+      .get(API.outfits.list)
+      .then((response) => {
+        if (response.status === 200) {
+          dispatch(setOutfit(response.data.data));
+        }
+      })
+      .catch((error) => {
+        console.log(error);
+      });
+  };
+
+  const getOutfitScheduleData = () => {
+    apiService
+      .get(API.outfitSchedules.getByUser)
+      .then((response) => {
+        if (response.status === 200) {
+          dispatch(setOutfitSchedule(response.data.data));
+        }
+      })
+      .catch((error) => {
+        console.log(error);
+      });
+  };
 
   const getUserLocation = async () => {
     const location = await Location.getCurrentPositionAsync({});
@@ -47,9 +148,18 @@ export default function AppLayout() {
     dispatch(setLocation({ latitude, longitude }));
   };
 
-  if (!isAuthenticated) {
-    return;
-  }
+  const getNotificationData = () => {
+    apiService
+      .get(API.notifications.list)
+      .then((response) => {
+        if (response.status === 200) {
+          dispatch(setNotifications(response.data.data));
+        }
+      })
+      .catch((error) => {
+        console.log(error);
+      });
+  };
 
   if (isLoading) {
     return <SplashScreen />;
@@ -59,7 +169,6 @@ export default function AppLayout() {
     <Stack>
       {/* Tabs */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-
       {/* Notifications */}
       <Stack.Screen
         name="notifications/index"
@@ -68,19 +177,13 @@ export default function AppLayout() {
           headerShown: false,
         }}
       />
-
-      {/* Clothing Item Details */}
+      {/* Clothing Item or Outfits Details */}
       <Stack.Screen
         name="wardrobe/[id]"
         options={{
-          title: "Items Details",
           headerShown: false,
         }}
       />
-
-      {/* <Stack.Screen name="clothing" options={{ headerShown: false }} />
-
-      <Stack.Screen name="outfits" options={{ headerShown: false }} /> */}
     </Stack>
   );
 }

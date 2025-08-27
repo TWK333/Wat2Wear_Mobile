@@ -1,4 +1,3 @@
-import { Timestamp } from "react-native-reanimated/lib/typescript/commonTypes";
 import { User } from "./UserType";
 import { WardrobeCategoryType } from "../constants/Enums";
 
@@ -19,7 +18,6 @@ export type WardrobeDataType = {
 };
 
 export type WardrobeItemDetails = {
-  // [key: string]: string;
   label?: string;
   size?: string;
   brand?: string;

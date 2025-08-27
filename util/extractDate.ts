@@ -3,3 +3,8 @@ const extractDate = (date: string) => {
 };
 
 export default extractDate;
+
+export function formatDateToYYYYMMDD(date: Date | string) {
+  const dateObj = new Date(date);
+  return dateObj.toISOString().split("T")[0]; // This gives YYYY-MM-DD
+}

@@ -17,13 +17,14 @@ import styles from "./styles";
 import IconBackButton from "../../assets/icons/IconBackButton";
 import { apiService } from "../../services/APIService";
 import { API } from "../../config/API";
-import handleErrorResponse from "../../util/handleErrorResponse";
 import LoadingOverlayComponents from "../../components/LoadingOverlayComponents";
 import { useAuth } from "../../providers/AuthProvider";
+import { useToast } from "../../providers/ToastProvider";
 
 const RegisterScreen = () => {
-  // Custom Hooks
+  // Provider
   const { login } = useAuth();
+  const { handleErrorResponse } = useToast();
 
   // State
   const [username, setUsername] = useState<string>("");
@@ -37,29 +38,27 @@ const RegisterScreen = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const handleRegister = () => {
+    setIsLoading(true);
+
     if (!username || !email || !password || !confirmPassword) {
-      console.log("Please fill in all fields");
-      // Toast the messages
+      handleErrorResponse("Please fill in all fields");
 
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      console.error("Invalid email format");
-      // Show toast: "Please enter a valid email"
+      handleErrorResponse("Please enter a valid email");
       return;
     }
 
     if (password.length < 8 || confirmPassword.length < 8) {
-      console.log("Please confirm your password");
-      // Toast the messages
+      handleErrorResponse("Password must be at least 8 characters long");
       return;
     }
 
     if (password !== confirmPassword) {
-      console.log("Passwords do not match");
-      // Toast the messages
+      handleErrorResponse("Passwords do not match");
       return;
     }
 
@@ -69,8 +68,6 @@ const RegisterScreen = () => {
       password,
       confirmPassword,
     };
-
-    setIsLoading(true);
 
     apiService
       .post(API.auth.register, body)
@@ -85,7 +82,6 @@ const RegisterScreen = () => {
       })
       .catch((error) => {
         handleErrorResponse(error);
-        // Toast error
       })
       .finally(() => {
         setTimeout(() => {

@@ -1,5 +1,3 @@
-import { Timestamp } from "react-native-reanimated/lib/typescript/commonTypes";
-
 export type User = {
   id: number;
   name: string;
@@ -19,3 +17,12 @@ export interface UserDetails {
   height: number;
   age: number;
 }
+
+export type UserSettings = {
+  id: string;
+  userId: string;
+  allowNotification: boolean;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+};

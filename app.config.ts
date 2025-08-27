@@ -13,6 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       googleWebClientId:
         "366034313468-gsh42eboch83tp59h1j0vpfl4uup10sk.apps.googleusercontent.com",
       facebookAppId: "1072579601021975",
+      oneSignalAppId: "b3530134-6d91-4269-b213-d45ab2889d30",
     },
   };
 };
