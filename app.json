@@ -6,7 +6,7 @@
     "version": "1.0.0",
     "platforms": ["android"],
     "orientation": "portrait",
-    "icon": "./assets/images/Wat2Wear_Icon.png",
+    "icon": "./assets/images/wat2wear_icon.png",
     "scheme": "wat2wear",
     "deepLinking": true,
     "userInterfaceStyle": "automatic",
@@ -15,7 +15,7 @@
       "package": "com.tang0921.wat2wear",
       "launchMode": "singleTask",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/Wat2Wear_Icon.png",
+        "foregroundImage": "./assets/images/wat2wear_icon.png",
         "backgroundColor": "#F4F7F7"
       },
       "permission": {
@@ -34,10 +34,10 @@
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/images/Wat2Wear_Icon.png"
+      "favicon": "./assets/images/wat2wear_icon.png"
     },
     "splash": {
-      "image": "./assets/images/Wat2Wear_Logo.png",
+      "image": "./assets/images/wat2wear_logo.png",
       "backgroundColor": "#F4F7F7",
       "resizeMode": "contain"
     },
@@ -61,17 +61,19 @@
         "onesignal-expo-plugin",
         {
           "mode": "development",
-          "smallIcons": ["./assets/images/Wat2Wear_Icon.png"],
+          "smallIcons": ["./assets/images/wat2wear_icon.png"],
           "smallIconAccentColor": "#F4F7F7"
         }
       ],
-      "expo-build-properties",
-      {
-        "android": {
-          "agpVersion": "8.7.3",
-          "gradleVersion": "8.11"
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "agpVersion": "8.7.3",
+            "gradleVersion": "8.11"
+          }
         }
-      }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
