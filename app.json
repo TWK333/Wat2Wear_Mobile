@@ -64,7 +64,14 @@
           "smallIcons": ["./assets/images/Wat2Wear_Icon.png"],
           "smallIconAccentColor": "#F4F7F7"
         }
-      ]
+      ],
+      "expo-build-properties",
+      {
+        "android": {
+          "agpVersion": "8.7.3",
+          "gradleVersion": "8.11"
+        }
+      }
     ],
     "experiments": {
       "typedRoutes": true
