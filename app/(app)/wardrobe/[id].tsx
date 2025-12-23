@@ -3,7 +3,7 @@ import { createSelector } from "@reduxjs/toolkit";
 import * as FileSystem from "expo-file-system";
 import { useLocalSearchParams } from "expo-router";
 import * as Sharing from "expo-sharing";
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { FloatingAction } from "react-native-floating-action";
 import { useDispatch, useSelector } from "react-redux";
@@ -11,12 +11,15 @@ import { createStructuredSelector } from "reselect";
 import IconDelete from "../../../assets/icons/IconDelete";
 import IconEdit from "../../../assets/icons/IconEdit";
 import IconShare from "../../../assets/icons/IconShare";
+import DeleteConfirmationModal from "../../../components/DeleteConfirmationModal";
 import EditItemDetailModal from "../../../components/EditItemDetailModal";
 import HeaderWithTitle from "../../../components/Header/HeaderWithTitle";
 import { API } from "../../../config/API";
 import Colors from "../../../constants/Colors";
 import Fonts from "../../../constants/Fonts";
+import { useToast } from "../../../providers/ToastProvider";
 import { RootState } from "../../../redux";
+import { setOutfit } from "../../../redux/outfit";
 import { setWardrobe } from "../../../redux/wardrobe";
 import { apiService } from "../../../services/APIService";
 import {
@@ -24,8 +27,6 @@ import {
   extractItemLabel,
 } from "../../../util/extractItemLabel";
 import { navigation } from "../../../util/navigation";
-import { setOutfit } from "../../../redux/outfit";
-import { useToast } from "../../../providers/ToastProvider";
 
 const wardrobeSelector = createStructuredSelector(
   {
@@ -55,6 +56,7 @@ const WardrobeItemDetailsScreen = () => {
 
   // State
   const [showEditModal, setShowEditModal] = useState<boolean>(false);
+  const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
   const [isSharing, setIsSharing] = useState(false);
 
   // Memoized variables
@@ -74,7 +76,11 @@ const WardrobeItemDetailsScreen = () => {
   const disableDelete = useMemo(() => {
     return outfitFlag
       ? outfitSchedule.find((item) => item.outfit.id === id)
-      : outfitData.map((item) => item.clothingItems.find((i) => i.id === id));
+      : outfitData.find((item) =>
+          item.clothingItems.find((i) => {
+            return i.id === id;
+          })
+        );
   }, [outfitFlag, outfitSchedule, outfitData, id]);
 
   if (!itemDetails) return null;
@@ -122,10 +128,10 @@ const WardrobeItemDetailsScreen = () => {
       .then((response) => {
         if (response.status === 200) {
           if (outfitFlag) {
-            navigation.app.outfitPlanner();
-
             const items = outfitData.filter((item) => item.id !== id);
             dispatch(setOutfit(items));
+            handleSuccessResponse("Outfit item deleted successfully");
+            navigation.app.outfitPlanner();
             return;
           }
           navigation.app.wardrobe();
@@ -368,7 +374,7 @@ const WardrobeItemDetailsScreen = () => {
             if (name === "edit") {
               setShowEditModal(true);
             } else if (name === "delete") {
-              handleDelete();
+              setShowDeleteModal(true);
             } else if (name === "favourite") {
               handleFavourite();
             } else if (name === "share") {
@@ -382,6 +388,17 @@ const WardrobeItemDetailsScreen = () => {
         onClose={() => setShowEditModal(false)}
         initialData={itemDetails}
         onUpdate={handleEdit}
+      />
+      <DeleteConfirmationModal
+        visible={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirmDelete={handleDelete}
+        itemType={outfitFlag ? "outfit" : "clothing item"}
+        itemName={
+          outfitFlag
+            ? `Outfit #${itemDetails?.id?.slice(-6)}`
+            : (itemDetails as any)?.name || undefined
+        }
       />
     </>
   );

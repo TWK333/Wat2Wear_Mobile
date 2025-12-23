@@ -1,8 +1,10 @@
+import { useFocusEffect } from "@react-navigation/native";
 import { createSelector } from "@reduxjs/toolkit";
-import { useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSelector } from "react-redux";
 import { createStructuredSelector } from "reselect";
+import LoadingOverlayComponents from "../../../components/LoadingOverlayComponents";
 import TotalItemsComponent from "../../../components/TotalItemsComponent";
 import UpcomingOutfitsComponent from "../../../components/UpcomingOutfitsComponent";
 import WeatherComponent from "../../../components/WeatherComponent";
@@ -14,14 +16,14 @@ import { RootState } from "../../../redux";
 import { apiService } from "../../../services/APIService";
 import { TotalItemsPropsType } from "../../../types/TotalItemsType";
 import { WeatherDataType } from "../../../types/WeatherType";
-import LoadingOverlayComponents from "../../../components/LoadingOverlayComponents";
+
+const defaultLocation = { longitude: 0, latitude: 0 };
 
 const homeSelector = createStructuredSelector(
   {
     weatherEnums: (state: RootState) =>
       state?.appEnums?.enumValues["weather-forecasts"]?.WeatherEnum ?? {},
-    location: (state: RootState) =>
-      state.common?.location ?? { longitude: 0, latitude: 0 },
+    location: (state: RootState) => state.common?.location ?? defaultLocation,
   },
   createSelector
 );
@@ -39,24 +41,8 @@ const HomeScreen = () => {
   });
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setIsLoading(true);
-        // Run both requests concurrently
-        await Promise.all([getWeatherForecasting(), getTotals()]);
-      } catch (error) {
-        console.log(error);
-      } finally {
-        // Only stop loading after both finish (success or error)
-        setIsLoading(false);
-      }
-    };
-
-    fetchData();
-  }, []);
-
   const getWeatherForecasting = async () => {
+    if (weatherData && weatherData.length > 0) return;
     // Get latitude and longitude from the location object
     const latitude = location.latitude;
     const longitude = location.longitude;
@@ -73,33 +59,54 @@ const HomeScreen = () => {
       });
   };
 
-  const getTotals = async () => {
-    return Promise.all([
-      apiService.get(API.clothingItems.totals),
-      apiService.get(API.outfits.totals),
-    ])
-      .then(([wardrobeRes, outfitsRes]) => {
-        if (wardrobeRes.status === 200 && outfitsRes.status === 200) {
-          setTotalItemsData({
-            [TotalItemsType.WARDROBE]: wardrobeRes.data.data.totalClothingItems,
-            [TotalItemsType.OUTFITS]: outfitsRes.data.data.totalOutfits,
-            [TotalItemsType.FAVOURITES]:
-              wardrobeRes.data.data.totalFavouriteItems +
-              outfitsRes.data.data.totalFavouriteOutfits,
-          });
-        }
-      })
-      .catch((error) => {
+  const getTotals = useCallback(async () => {
+    try {
+      const [wardrobeRes, outfitsRes] = await Promise.all([
+        apiService.get(API.clothingItems.totals),
+        apiService.get(API.outfits.totals),
+      ]);
+      if (wardrobeRes.status === 200 && outfitsRes.status === 200) {
+        setTotalItemsData({
+          [TotalItemsType.WARDROBE]: wardrobeRes.data.data.totalClothingItems,
+          [TotalItemsType.OUTFITS]: outfitsRes.data.data.totalOutfits,
+          [TotalItemsType.FAVOURITES]:
+            wardrobeRes.data.data.totalFavouriteItems +
+            outfitsRes.data.data.totalFavouriteOutfits,
+        });
+      }
+    } catch (error) {
+      console.log(error);
+    }
+  }, []);
+
+  useEffect(() => {
+    setIsLoading(true);
+    const fetchData = async () => {
+      try {
+        await Promise.all([getWeatherForecasting(), getTotals()]);
+      } catch (error) {
         console.log(error);
-      });
-  };
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [getTotals]);
+
+  useFocusEffect(
+    useCallback(() => {
+      // Refresh totals whenever the Home tab comes into focus
+      getTotals();
+    }, [getTotals])
+  );
 
   if (isLoading) {
     return <LoadingOverlayComponents visible={isLoading} />;
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       <View>
         <WeatherComponent data={weatherData} weatherEnums={weatherEnums} />
         <View style={styles.weatherComponentsContainer}>
@@ -129,7 +136,6 @@ const HomeScreen = () => {
 
 const styles = StyleSheet.create({
   container: {
-    // flex: 1,
     paddingHorizontal: 13,
     backgroundColor: Colors.background,
   },
@@ -150,4 +156,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default HomeScreen;
+export default memo(HomeScreen);

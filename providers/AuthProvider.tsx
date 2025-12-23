@@ -129,15 +129,13 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   // Handle navigation based on auth state
   useEffect(() => {
-    if (isLoading) {
-      return;
-    }
-
-    const inAuthGroup = segments[0] === "(auth)";
-    if (!isAuthenticated && !inAuthGroup) {
-      navigation.auth.login();
-    } else if (isAuthenticated && inAuthGroup) {
-      navigation.app.tabs();
+    if (!isLoading) {
+      const inAuthGroup = segments[0] === "(auth)";
+      if (!isAuthenticated && !inAuthGroup) {
+        navigation.auth.login();
+      } else if (isAuthenticated && inAuthGroup) {
+        navigation.app.tabs();
+      }
     }
   }, [isAuthenticated, segments]);
 

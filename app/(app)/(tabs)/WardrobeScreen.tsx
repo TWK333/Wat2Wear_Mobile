@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { createSelector } from "@reduxjs/toolkit";
 import mime from "mime";
 import React, { useCallback, useMemo, useState } from "react";
 import {
@@ -11,11 +12,14 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useDispatch, useSelector } from "react-redux";
+import { createStructuredSelector } from "reselect";
 import IconCancel from "../../../assets/icons/IconCancel";
 import IconFilter from "../../../assets/icons/IconFilter";
 import IconRightArrow from "../../../assets/icons/IconRightArrow";
 import IconSearch from "../../../assets/icons/IconSearch";
 import CategoryDetailModal from "../../../components/CategoryDetailComponents";
+import EmptyComponents from "../../../components/EmptyComponents";
 import FilterModal from "../../../components/FilterModal";
 import ImagePickerModal from "../../../components/ImagePickerModal";
 import LoadingOverlayComponents from "../../../components/LoadingOverlayComponents";
@@ -26,20 +30,16 @@ import {
   WardrobeCategoryType,
 } from "../../../constants/Enums";
 import Fonts from "../../../constants/Fonts";
+import { useToast } from "../../../providers/ToastProvider";
+import { RootState } from "../../../redux";
+import { setWardrobe } from "../../../redux/wardrobe";
 import { apiService } from "../../../services/APIService";
 import {
   CategorizedWardrobe,
   WardrobeDataType,
 } from "../../../types/WardrobeType";
 import { getCategoryDisplayTitle } from "../../../util/categoriesMapping";
-import { useDispatch, useSelector } from "react-redux";
-import { setWardrobe } from "../../../redux/wardrobe";
-import { createSelector } from "@reduxjs/toolkit";
-import { createStructuredSelector } from "reselect";
-import { RootState } from "../../../redux";
 import { navigation } from "../../../util/navigation";
-import EmptyComponents from "../../../components/EmptyComponents";
-import { useToast } from "../../../providers/ToastProvider";
 
 const wardrobeSelector = createStructuredSelector(
   {
@@ -188,28 +188,34 @@ const WardrobeScreen = () => {
       return (
         <View
           style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
+            alignSelf: "center",
             paddingHorizontal: 32,
-            gap: 16,
+            width: "100%",
           }}>
-          {dataToRender.map((item) => (
-            <TouchableOpacity
-              key={`uncategorized-${item.id}`}
-              onPress={() => navigation.push.wardrobeDetails(item.id)}
-              style={{
-                backgroundColor: Colors.white,
-                borderRadius: 16,
-                padding: 4,
-                width: 140,
-                height: 140,
-              }}>
-              <Image
-                source={{ uri: item.imageUrl }}
-                style={{ width: "100%", height: "100%" }}
-              />
-            </TouchableOpacity>
-          ))}
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: 16,
+            }}>
+            {dataToRender.map((item) => (
+              <TouchableOpacity
+                key={`uncategorized-${item.id}`}
+                onPress={() => navigation.push.wardrobeDetails(item.id)}
+                style={{
+                  backgroundColor: Colors.white,
+                  borderRadius: 16,
+                  padding: 4,
+                  width: 140,
+                  height: 140,
+                }}>
+                <Image
+                  source={{ uri: item.imageUrl }}
+                  style={{ width: "100%", height: "100%" }}
+                />
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
       );
     }
@@ -246,6 +252,7 @@ const WardrobeScreen = () => {
 
             <FlatList
               horizontal
+              showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.imagesContainer}
               data={dataRender[category]}
               keyExtractor={(item) => item.id.toString()}

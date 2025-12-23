@@ -245,7 +245,6 @@ const CategoryEnableModal: React.FC<CategoryEnableModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "flex-end",
   },
   modalContainer: {
@@ -253,11 +252,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     minHeight: "85%",
-    shadowColor: Colors.blackShadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 12,
+    boxShadow: `0px 4px 250px 0px ${Colors.transparency.black}`,
   },
   modalHeader: {
     position: "relative",

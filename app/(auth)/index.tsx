@@ -16,15 +16,16 @@ import LoadingOverlayComponents from "../../components/LoadingOverlayComponents"
 import LogoWithName from "../../components/LogoWithName";
 import { API } from "../../config/API";
 import Colors from "../../constants/Colors";
-import { apiService } from "../../services/APIService";
-import styles from "./styles";
-import { navigation } from "../../util/navigation";
 import { useAuth } from "../../providers/AuthProvider";
 import { useToast } from "../../providers/ToastProvider";
+import { apiService } from "../../services/APIService";
+import { navigation } from "../../util/navigation";
+import SplashScreen from "../splash";
+import styles from "./styles";
 
 const LoginScreen = () => {
   // Provider
-  const { login } = useAuth();
+  const { login, isLoading: authLoading, isAuthenticated } = useAuth();
   const { handleErrorResponse } = useToast();
 
   // State
@@ -34,8 +35,6 @@ const LoginScreen = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const handleLogin = () => {
-    setIsLoading(true);
-
     if (!email || !password) {
       handleErrorResponse("Email and Password are required");
       return;
@@ -51,6 +50,8 @@ const LoginScreen = () => {
       handleErrorResponse("Password must be at least 8 characters long");
       return;
     }
+
+    setIsLoading(true);
 
     const body = {
       email: email.trim(),
@@ -69,14 +70,16 @@ const LoginScreen = () => {
         }
       })
       .catch((error) => {
-        handleErrorResponse(error);
+        handleErrorResponse(error.response.data.message);
       })
       .finally(() => {
-        setTimeout(() => {
-          setIsLoading(false);
-        }, 3000);
+        setIsLoading(false);
       });
   };
+
+  if (authLoading || isAuthenticated) {
+    return <SplashScreen />;
+  }
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>

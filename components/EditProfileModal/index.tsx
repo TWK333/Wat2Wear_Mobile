@@ -63,90 +63,89 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({
         <View style={styles.overlay}>
           <TouchableWithoutFeedback onPress={() => {}}>
             <KeyboardAvoidingView behavior={"height"}>
-              <ScrollView
-                contentContainerStyle={{
-                  flexGrow: 1,
-                  justifyContent: "flex-end",
-                }}
-                keyboardShouldPersistTaps="handled">
-                <View style={styles.modalContainer}>
-                  <Text style={styles.title}>
-                    {type === EditProfileModalType.EMAIL
-                      ? "Edit Email"
-                      : "Edit Password"}
-                  </Text>
+              <View style={styles.modalContainer}>
+                <Text style={styles.title}>
+                  {type === EditProfileModalType.EMAIL
+                    ? "Edit Email"
+                    : "Edit Password"}
+                </Text>
 
-                  {type === EditProfileModalType.EMAIL && (
+                {type === EditProfileModalType.EMAIL && (
+                  <View style={styles.inputContainer}>
                     <TextInput
                       style={styles.input}
                       placeholder="Email"
                       keyboardType={"email-address"}
                       value={tempEmail}
                       onChangeText={(text) => setTempEmail(text)}
+                      placeholderTextColor={Colors.neutralGray}
                     />
-                  )}
-
-                  {type === EditProfileModalType.PASSWORD && (
-                    <>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="Old Password"
-                        value={tempPassword.oldPassword}
-                        onChangeText={(text) =>
-                          setTempPassword({
-                            ...tempPassword,
-                            oldPassword: text,
-                          })
-                        }
-                      />
-                      <TextInput
-                        style={styles.input}
-                        placeholder="New Password"
-                        value={tempPassword.newPassword}
-                        onChangeText={(text) =>
-                          setTempPassword({
-                            ...tempPassword,
-                            newPassword: text,
-                          })
-                        }
-                      />
-                      <TextInput
-                        style={styles.input}
-                        placeholder="Confirm Password"
-                        value={tempPassword.confirmPassword}
-                        onChangeText={(text) =>
-                          setTempPassword({
-                            ...tempPassword,
-                            confirmPassword: text,
-                          })
-                        }
-                      />
-                    </>
-                  )}
-
-                  <View style={styles.buttonRow}>
-                    <TouchableOpacity
-                      style={styles.cancelButton}
-                      onPress={onClose}>
-                      <Text style={styles.cancelText}>Cancel</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.updateButton}
-                      onPress={() => {
-                        if (type === EditProfileModalType.EMAIL) {
-                          onUpdate(type, { email: tempEmail });
-                        } else if (type === EditProfileModalType.PASSWORD) {
-                          onUpdate(type, { password: tempPassword });
-                        } else {
-                          console.log("Unknown modal type:", type);
-                          return;
-                        }
-                      }}>
-                      <Text style={styles.updateText}>Update</Text>
-                    </TouchableOpacity>
                   </View>
+                )}
+
+                {type === EditProfileModalType.PASSWORD && (
+                  <View style={styles.inputContainer}>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Old Password"
+                      value={tempPassword.oldPassword}
+                      onChangeText={(text) =>
+                        setTempPassword({
+                          ...tempPassword,
+                          oldPassword: text,
+                        })
+                      }
+                      placeholderTextColor={Colors.neutralGray}
+                    />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="New Password"
+                      value={tempPassword.newPassword}
+                      onChangeText={(text) =>
+                        setTempPassword({
+                          ...tempPassword,
+                          newPassword: text,
+                        })
+                      }
+                      placeholderTextColor={Colors.neutralGray}
+                    />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Confirm Password"
+                      value={tempPassword.confirmPassword}
+                      onChangeText={(text) =>
+                        setTempPassword({
+                          ...tempPassword,
+                          confirmPassword: text,
+                        })
+                      }
+                      placeholderTextColor={Colors.neutralGray}
+                    />
+                  </View>
+                )}
+
+                <View style={styles.buttonRow}>
+                  <TouchableOpacity
+                    style={styles.cancelButton}
+                    onPress={onClose}>
+                    <Text style={styles.cancelText}>Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.updateButton}
+                    onPress={() => {
+                      if (type === EditProfileModalType.EMAIL) {
+                        onUpdate(type, { email: tempEmail });
+                      } else if (type === EditProfileModalType.PASSWORD) {
+                        onUpdate(type, { password: tempPassword });
+                      } else {
+                        console.log("Unknown modal type:", type);
+                        return;
+                      }
+                    }}>
+                    <Text style={styles.updateText}>Update</Text>
+                  </TouchableOpacity>
                 </View>
-              </ScrollView>
+              </View>
             </KeyboardAvoidingView>
           </TouchableWithoutFeedback>
         </View>
@@ -158,20 +157,23 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
     justifyContent: "flex-end", // makes modal slide from bottom
   },
   modalContainer: {
     backgroundColor: Colors.background,
-    padding: 20,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
+    boxShadow: `0px 4px 250px 0px ${Colors.transparency.black}`,
+  },
+  inputContainer: {
+    paddingHorizontal: 20,
+    paddingBottom: 20,
   },
   title: {
     fontSize: 20,
     fontFamily: Fonts.PoppinsSemiBold,
     color: Colors.primary,
-    marginBottom: 12,
+    marginVertical: 20,
     textAlign: "center",
   },
   input: {
@@ -184,26 +186,39 @@ const styles = StyleSheet.create({
   },
   buttonRow: {
     flexDirection: "row",
-    justifyContent: "flex-end",
-    marginTop: 10,
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+    gap: 12,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    boxShadow: `0 -4px 12px ${Colors.blackShadow}`,
   },
   cancelButton: {
-    marginRight: 10,
-    padding: 10,
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 32,
+    borderWidth: 1,
+    borderColor: Colors.lightGray,
+    alignItems: "center",
+    backgroundColor: Colors.white,
   },
   cancelText: {
-    color: "gray",
-    fontWeight: "bold",
+    fontFamily: Fonts.PoppinsSemiBold,
+    fontSize: 16,
+    color: Colors.neutralGray,
   },
   updateButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 32,
     backgroundColor: Colors.dark,
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    alignItems: "center",
+    boxShadow: `0 -4px 12px ${Colors.blackShadow}`,
   },
   updateText: {
-    color: Colors.white,
     fontFamily: Fonts.PoppinsSemiBold,
+    fontSize: 16,
+    color: Colors.white,
   },
 });
 

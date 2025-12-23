@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useCallback, useEffect } from "react";
+import { createSelector } from "@reduxjs/toolkit";
+import React, { useEffect, useState } from "react";
 import {
   Image,
   ScrollView,
@@ -7,18 +8,18 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import Colors from "../../../constants/Colors";
-import { apiService } from "../../../services/APIService";
-import { API } from "../../../config/API";
-import { FavouriteType } from "../../../types/FavouriteType";
-import { RootState } from "../../../redux";
-import { createSelector } from "@reduxjs/toolkit";
-import { createStructuredSelector } from "reselect";
 import { useSelector } from "react-redux";
-import { navigation } from "../../../util/navigation";
+import { createStructuredSelector } from "reselect";
 import EmptyComponents from "../../../components/EmptyComponents";
+import LoadingOverlayComponents from "../../../components/LoadingOverlayComponents";
+import { API } from "../../../config/API";
+import Colors from "../../../constants/Colors";
 import { EmptyComponentType } from "../../../constants/Enums";
 import { useToast } from "../../../providers/ToastProvider";
+import { RootState } from "../../../redux";
+import { apiService } from "../../../services/APIService";
+import { FavouriteType } from "../../../types/FavouriteType";
+import { navigation } from "../../../util/navigation";
 
 const wardrobeSelector = createStructuredSelector(
   {
@@ -36,7 +37,8 @@ const FavouritesScreen = () => {
   const { wardrobeData, outfitData } = useSelector(wardrobeSelector);
 
   // State
-  const [favouriteData, setFavouriteData] = React.useState<FavouriteType>([]);
+  const [favouriteData, setFavouriteData] = useState<FavouriteType>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   useEffect(() => {
     getFavouriteData();
@@ -44,6 +46,7 @@ const FavouritesScreen = () => {
 
   const getFavouriteData = async () => {
     try {
+      setIsLoading(true);
       // Fetch clothing items that are marked as favourite
       const clothingItemFavourited = await apiService
         .get(API.clothingItems.list, {
@@ -79,8 +82,14 @@ const FavouritesScreen = () => {
       }
     } catch (error) {
       handleErrorResponse(error);
+    } finally {
+      setIsLoading(false);
     }
   };
+
+  if (isLoading) {
+    return <LoadingOverlayComponents visible={isLoading} />;
+  }
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -88,8 +97,8 @@ const FavouritesScreen = () => {
         <EmptyComponents type={EmptyComponentType.FAVOURITES} />
       ) : (
         <View style={styles.favouritesContainer}>
-          {favouriteData.map((favouriteItem, index) => (
-            <View key={`favourite-${index}`}>
+          <View style={styles.listContainer}>
+            {favouriteData.map((favouriteItem, index) => (
               <View
                 key={`${favouriteItem.id}-${index}`}
                 style={styles.imageWrapper}>
@@ -117,8 +126,8 @@ const FavouritesScreen = () => {
                   <Ionicons name="heart" size={18} color={Colors.warning} />
                 </View>
               </View>
-            </View>
-          ))}
+            ))}
+          </View>
         </View>
       )}
     </ScrollView>
@@ -132,6 +141,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   favouritesContainer: {
+    alignSelf: "center",
+    width: "100%",
+  },
+  listContainer: {
+    flex: 1,
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 16,

@@ -8,11 +8,11 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
+import IconCamera from "../../assets/icons/IconCamera";
+import IconCancel from "../../assets/icons/IconCancel";
+import IconImages from "../../assets/icons/IconImages";
 import Colors from "../../constants/Colors";
 import Fonts from "../../constants/Fonts";
-import IconCancel from "../../assets/icons/IconCancel";
-import IconCamera from "../../assets/icons/IconCamera";
-import IconImages from "../../assets/icons/IconImages";
 import { useToast } from "../../providers/ToastProvider";
 
 interface ImagePickerModalProps {
@@ -63,10 +63,10 @@ const ImagePickerModal: React.FC<ImagePickerModalProps> = ({
       if (!result.canceled && result.assets && result.assets.length > 0) {
         if (allowsMultipleSelection) {
           const imageUris = result.assets.map((asset) => asset.uri);
-          // Use a different callback for multiple images
+          // For multiple images
           onImageSelected(imageUris);
         } else {
-          // Use the original callback for single image
+          // For single image
           onImageSelected(result.assets[0].uri);
         }
         onClose();
@@ -154,15 +154,15 @@ const ImagePickerModal: React.FC<ImagePickerModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: Colors.transparency.black,
     justifyContent: "flex-end",
   },
   modalContent: {
     backgroundColor: Colors.background,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     paddingBottom: 40,
     maxHeight: "60%",
+    boxShadow: `0px 4px 250px 0px ${Colors.transparency.black}`,
   },
   header: {
     paddingVertical: 20,
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     width: 155,
     backgroundColor: Colors.white,
     borderRadius: 24,
-    boxShadow: `0 2px 4px ${Colors.blackShadow}`,
+    boxShadow: `2px 4px 4px 0px ${Colors.transparency.primary}`,
   },
   optionIcon: {},
   optionText: {

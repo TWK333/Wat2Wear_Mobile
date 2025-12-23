@@ -38,8 +38,6 @@ const RegisterScreen = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const handleRegister = () => {
-    setIsLoading(true);
-
     if (!username || !email || !password || !confirmPassword) {
       handleErrorResponse("Please fill in all fields");
 
@@ -61,6 +59,8 @@ const RegisterScreen = () => {
       handleErrorResponse("Passwords do not match");
       return;
     }
+
+    setIsLoading(true);
 
     const body = {
       name: username.trim(),
@@ -84,9 +84,7 @@ const RegisterScreen = () => {
         handleErrorResponse(error);
       })
       .finally(() => {
-        setTimeout(() => {
-          setIsLoading(false);
-        }, 3000);
+        setIsLoading(false);
       });
   };
 

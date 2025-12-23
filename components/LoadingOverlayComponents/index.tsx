@@ -9,9 +9,7 @@ const LoadingOverlayComponents = (props: {
 }) => {
   if (!props.visible) return null;
 
-  const path = props.unique
-    ? require("../../assets/animations/clothesLoading.json")
-    : require("../../assets/animations/waterLoading.json");
+  const path = require("../../assets/animations/waterLoading.json");
 
   return (
     <Modal transparent animationType="fade" visible={props.visible}>

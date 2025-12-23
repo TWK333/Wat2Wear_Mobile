@@ -90,15 +90,14 @@ const CategoryDetailModal: React.FC<CategoryDetailModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: Colors.transparency.black,
     justifyContent: "flex-end",
   },
   modalContent: {
     backgroundColor: Colors.background,
-    borderTopLeftRadius: 40,
-    borderTopRightRadius: 40,
-    minHeight: "60%",
-    boxShadow: `8px 4px 8px ${Colors.black}`,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    height: "60%",
+    boxShadow: `0px 4px 250px 0px ${Colors.transparency.black}`,
     paddingHorizontal: 16,
     paddingTop: 32,
   },

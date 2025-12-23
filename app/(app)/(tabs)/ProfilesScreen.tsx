@@ -310,11 +310,13 @@ const ProfileScreen = () => {
       });
   };
 
+  if (isLoading) {
+    return <LoadingOverlayComponents visible={isLoading} />;
+  }
+
   return (
     <View style={styles.container}>
       <ScrollView style={styles.infoContainer}>
-        <LoadingOverlayComponents visible={isLoading} />
-
         <View style={styles.upperContainer}>
           <View style={styles.profileImageContainer}>
             <Image

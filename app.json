@@ -13,6 +13,7 @@
     "newArchEnabled": true,
     "android": {
       "package": "com.tang0921.wat2wear",
+      "launchMode": "singleTask",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/Wat2Wear_Icon.png",
         "backgroundColor": "#F4F7F7"

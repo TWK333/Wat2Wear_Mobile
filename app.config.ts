@@ -7,7 +7,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: "wat2wear",
     extra: {
       ...config.extra,
-      apiUrl: "http://192.168.0.168:3000",
+      apiUrl: "http://158.178.227.164:3000",
       googleClientId:
         "366034313468-0t5pm45t7il28hkar0t3kmac9r7b57lt.apps.googleusercontent.com",
       googleWebClientId:

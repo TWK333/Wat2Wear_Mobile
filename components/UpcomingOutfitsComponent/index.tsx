@@ -47,6 +47,7 @@ const UpcomingOutfitsComponent = () => {
             <View style={styles.scheduledOutfitsContainer}>
               <Text style={styles.dateText}>{formattedData}</Text>
               <FlatList
+                showsHorizontalScrollIndicator={false}
                 data={scheduledItem.outfit.clothingItems}
                 renderItem={({ item }) => (
                   <View key={item.id}>

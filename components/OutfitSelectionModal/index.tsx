@@ -149,7 +149,6 @@ const OutfitSelectionModal: React.FC<OutfitSelectionModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: Colors.transparency.black,
     justifyContent: "flex-end",
   },
   modalContent: {
@@ -158,7 +157,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     minHeight: "60%",
     maxHeight: "85%",
-    boxShadow: `0 -4px 12px ${Colors.blackShadow}`,
+    boxShadow: `0px 4px 250px 0px ${Colors.transparency.black}`,
   },
   modalHeader: {
     alignItems: "center",

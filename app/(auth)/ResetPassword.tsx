@@ -39,8 +39,6 @@ const ResetPasswordScreen = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const handleForgotPassword = () => {
-    setIsLoading(true);
-
     if (!password || !confirmPassword) {
       handleErrorResponse("Please fill in all fields");
       return;
@@ -55,6 +53,8 @@ const ResetPasswordScreen = () => {
       handleErrorResponse("Passwords do not match");
       return;
     }
+
+    setIsLoading(true);
 
     const body = {
       newPassword: password,
@@ -105,7 +105,7 @@ const ResetPasswordScreen = () => {
         </View>
 
         <View style={styles.forgotPasswordTitleContainer}>
-          <Text style={styles.forgotPasswordTitle}>Forgot Password</Text>
+          <Text style={styles.forgotPasswordTitle}>Reset Password</Text>
           <Text style={styles.forgotPasswordDescription}>
             Please Enter Your New Password
           </Text>

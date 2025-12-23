@@ -10,14 +10,14 @@ import {
 } from "react-native";
 
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
-import LogoWithName from "../../components/LogoWithName";
-import Colors from "../../constants/Colors";
-import styles from "./styles";
 import IconBackButton from "../../assets/icons/IconBackButton";
-import { apiService } from "../../services/APIService";
-import { API } from "../../config/API";
 import LoadingOverlayComponents from "../../components/LoadingOverlayComponents";
+import LogoWithName from "../../components/LogoWithName";
+import { API } from "../../config/API";
+import Colors from "../../constants/Colors";
 import { useToast } from "../../providers/ToastProvider";
+import { apiService } from "../../services/APIService";
+import styles from "./styles";
 
 const ForgotPasswordScreen = () => {
   // Provider
@@ -28,10 +28,8 @@ const ForgotPasswordScreen = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const handleForgotPassword = () => {
-    setIsLoading(true);
-
     if (!email) {
-      console.error("Email is required");
+      handleErrorResponse("Email is required");
       return;
     }
 
@@ -40,6 +38,8 @@ const ForgotPasswordScreen = () => {
       handleErrorResponse("Please enter a valid email");
       return;
     }
+
+    setIsLoading(true);
 
     const body = {
       email: email.trim().toLowerCase(),

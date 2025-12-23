@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+
 import {
   Dimensions,
   Modal,
@@ -9,22 +10,27 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
+
 import {
   Gesture,
   GestureDetector,
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
+
 import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
+
 import { captureRef } from "react-native-view-shot";
+
 import Colors from "../../constants/Colors";
 import Fonts from "../../constants/Fonts";
-import { MixAndMatchType } from "../../types/OutfitType";
 import { useToast } from "../../providers/ToastProvider";
+import { MixAndMatchType } from "../../types/OutfitType";
+import { Ionicons } from "@expo/vector-icons";
 
 const { width: screenWidth } = Dimensions.get("window");
 const CANVAS_WIDTH = screenWidth - 40;
@@ -43,16 +49,27 @@ const OutfitCanvaComponent = ({
   onClose,
   onUpdate,
 }: OutfitCanvaComponentProps) => {
-  const canvasRef = useRef(null);
+  const canvasRef = useRef<View>(null);
   const [clothingPositions, setClothingPositions] = useState<any>([]);
   // Provider
   const { handleErrorResponse } = useToast();
 
-  useEffect(() => {
-    initializingClothingPositions();
-  }, [selectedClothingItems]);
+  const canvasPositionX = useSharedValue(0);
+  const canvasPositionY = useSharedValue(0);
 
-  const initializingClothingPositions = () => {
+  useEffect(() => {
+    if (visible && canvasRef.current) {
+      const timer = setTimeout(() => {
+        canvasRef.current?.measure((fx, fy, w, h, px, py) => {
+          canvasPositionX.value = px;
+          canvasPositionY.value = py;
+        });
+      }, 300); // Delay to allow modal animation to complete
+      return () => clearTimeout(timer);
+    }
+  }, [visible]);
+
+  const initializingClothingPositions = useCallback(() => {
     const positions = Object.entries(selectedClothingItems)
       .filter(([key, item]) => item && item.imageUrl) // Filter out null/undefined items
       .map(([key, item], index) => {
@@ -63,75 +80,211 @@ const OutfitCanvaComponent = ({
         return {
           id: item.id,
           url: item.imageUrl,
-          x: 100 + offsetX, // base position with random shift
-          y: 100 + offsetY,
+          centerX: 160 + offsetX, // base center position with random shift (100 + 60)
+          centerY: 160 + offsetY,
           width: 120,
           height: 120,
+          scale: 1,
+          rotate: 0,
+          selected: false,
           zIndex: index,
         };
       });
 
     setClothingPositions(positions);
-  };
+  }, [selectedClothingItems]);
+
+  useEffect(() => {
+    initializingClothingPositions();
+  }, [selectedClothingItems, initializingClothingPositions]);
 
   // Create draggable clothing items using regular Views instead of Canvas
-  const DraggableClothingItem = ({ item, onPositionChange }: any) => {
-    const translateX = useSharedValue(item.x);
-    const translateY = useSharedValue(item.y);
-    const scale = useSharedValue(1);
-    const savedX = useSharedValue(item.x);
-    const savedY = useSharedValue(item.y);
+  const DraggableClothingItem = ({
+    item,
+    onBringToFront,
+    onToggleSelect,
+    onItemUpdate,
+  }: any) => {
+    const centerX = useSharedValue(item.centerX);
+    const centerY = useSharedValue(item.centerY);
+    const translateX = useSharedValue(item.centerX - item.width / 2);
+    const translateY = useSharedValue(item.centerY - item.height / 2);
+    const scale = useSharedValue(item.scale);
+    const rotate = useSharedValue(item.rotate);
+    const dragScale = useSharedValue(1);
+    const savedCenterX = useSharedValue(item.centerX);
+    const savedCenterY = useSharedValue(item.centerY);
+    const savedScale = useSharedValue(0);
+    const savedRotate = useSharedValue(0);
+    const savedAngle = useSharedValue(0);
+    const savedDistance = useSharedValue(0);
+    const isGesturing = useSharedValue(false);
 
-    // Update saved values when item position changes from outside
+    // Update shared values when item changes externally (e.g., reset)
     useEffect(() => {
-      savedX.value = item.x;
-      savedY.value = item.y;
-      translateX.value = withSpring(item.x);
-      translateY.value = withSpring(item.y);
-    }, [item.x, item.y]);
+      if (!isGesturing.value) {
+        centerX.value = item.centerX;
+        centerY.value = item.centerY;
+        translateX.value = item.centerX - item.width / 2;
+        translateY.value = item.centerY - item.height / 2;
+        scale.value = item.scale;
+        rotate.value = item.rotate;
+        savedCenterX.value = item.centerX;
+        savedCenterY.value = item.centerY;
+      }
+    }, [item.centerX, item.centerY, item.scale, item.rotate, isGesturing]);
 
     const panGesture = Gesture.Pan()
       .onStart(() => {
-        scale.value = withSpring(1.1); // Scale up when dragging starts
+        isGesturing.value = true;
+        dragScale.value = withSpring(1.1);
+        savedCenterX.value = centerX.value;
+        savedCenterY.value = centerY.value;
       })
       .onUpdate((event) => {
-        translateX.value = savedX.value + event.translationX;
-        translateY.value = savedY.value + event.translationY;
+        centerX.value = savedCenterX.value + event.translationX;
+        centerY.value = savedCenterY.value + event.translationY;
+        translateX.value = centerX.value - item.width / 2;
+        translateY.value = centerY.value - item.height / 2;
       })
       .onEnd(() => {
-        scale.value = withSpring(1); // Scale back to normal
+        isGesturing.value = false;
+        dragScale.value = withSpring(1);
 
-        // Constrain to canvas bounds
-        const maxX = CANVAS_WIDTH - item.width;
-        const maxY = CANVAS_HEIGHT - item.height;
+        // Constrain bounds considering rotation and scale
+        const theta = (rotate.value * Math.PI) / 180;
+        const cos = Math.abs(Math.cos(theta));
+        const sin = Math.abs(Math.sin(theta));
+        const effectiveW = item.width * scale.value;
+        const effectiveH = item.height * scale.value;
+        const boundW = effectiveW * cos + effectiveH * sin;
+        const boundH = effectiveW * sin + effectiveH * cos;
+        const minCX = boundW / 2;
+        const maxCX = CANVAS_WIDTH - boundW / 2;
+        const minCY = boundH / 2;
+        const maxCY = CANVAS_HEIGHT - boundH / 2;
 
-        const finalX = Math.max(0, Math.min(maxX, translateX.value));
-        const finalY = Math.max(0, Math.min(maxY, translateY.value));
+        const finalCX = Math.max(minCX, Math.min(centerX.value, maxCX));
+        const finalCY = Math.max(minCY, Math.min(centerY.value, maxCY));
 
-        translateX.value = withSpring(finalX);
-        translateY.value = withSpring(finalY);
+        centerX.value = withSpring(finalCX);
+        centerY.value = withSpring(finalCY);
+        translateX.value = withSpring(finalCX - item.width / 2);
+        translateY.value = withSpring(finalCY - item.height / 2);
 
-        savedX.value = finalX;
-        savedY.value = finalY;
+        savedCenterX.value = finalCX;
+        savedCenterY.value = finalCY;
 
-        // Update position in state
-        runOnJS(onPositionChange)(item.id, finalX, finalY);
+        runOnJS(onItemUpdate)(item.id, {
+          centerX: finalCX,
+          centerY: finalCY,
+        });
       });
 
+    const handlePan = Gesture.Pan()
+      .onStart((event) => {
+        isGesturing.value = true;
+        const absCenterX = canvasPositionX.value + centerX.value;
+        const absCenterY = canvasPositionY.value + centerY.value;
+        const vecX = event.absoluteX - absCenterX;
+        const vecY = event.absoluteY - absCenterY;
+        savedDistance.value = Math.sqrt(vecX ** 2 + vecY ** 2);
+        savedAngle.value = Math.atan2(vecY, vecX);
+        savedScale.value = scale.value;
+        savedRotate.value = rotate.value;
+      })
+      .onUpdate((event) => {
+        const absCenterX = canvasPositionX.value + centerX.value;
+        const absCenterY = canvasPositionY.value + centerY.value;
+        const vecX = event.absoluteX - absCenterX;
+        const vecY = event.absoluteY - absCenterY;
+        const currentDistance = Math.sqrt(vecX ** 2 + vecY ** 2);
+        const currentAngle = Math.atan2(vecY, vecX);
+
+        scale.value =
+          savedScale.value * (currentDistance / savedDistance.value);
+
+        const deltaAngle = currentAngle - savedAngle.value;
+        rotate.value = savedRotate.value + (deltaAngle * 180) / Math.PI;
+      })
+      .onEnd(() => {
+        isGesturing.value = false;
+
+        // Clamp scale
+        if (scale.value < 0.5) scale.value = 0.5;
+        if (scale.value > 3) scale.value = 3;
+
+        // Constrain bounds (same as pan)
+        const theta = (rotate.value * Math.PI) / 180;
+        const cos = Math.abs(Math.cos(theta));
+        const sin = Math.abs(Math.sin(theta));
+        const effectiveW = item.width * scale.value;
+        const effectiveH = item.height * scale.value;
+        const boundW = effectiveW * cos + effectiveH * sin;
+        const boundH = effectiveW * sin + effectiveH * cos;
+        const minCX = boundW / 2;
+        const maxCX = CANVAS_WIDTH - boundW / 2;
+        const minCY = boundH / 2;
+        const maxCY = CANVAS_HEIGHT - boundH / 2;
+
+        const finalCX = Math.max(minCX, Math.min(centerX.value, maxCX));
+        const finalCY = Math.max(minCY, Math.min(centerY.value, maxCY));
+
+        centerX.value = withSpring(finalCX);
+        centerY.value = withSpring(finalCY);
+        translateX.value = withSpring(finalCX - item.width / 2);
+        translateY.value = withSpring(finalCY - item.height / 2);
+
+        savedCenterX.value = finalCX;
+        savedCenterY.value = finalCY;
+
+        runOnJS(onItemUpdate)(item.id, {
+          centerX: finalCX,
+          centerY: finalCY,
+          scale: scale.value,
+          rotate: rotate.value,
+        });
+      });
+
+    const tapGesture = Gesture.Tap().onStart(() => {
+      runOnJS(onToggleSelect)(item.id);
+      runOnJS(onBringToFront)(item.id);
+    });
+
+    const composedGesture = Gesture.Simultaneous(panGesture, tapGesture);
+
     const animatedStyle = useAnimatedStyle(() => {
+      const halfWidth = item.width / 2;
+      const halfHeight = item.height / 2;
       return {
         transform: [
-          { translateX: translateX.value },
-          { translateY: translateY.value },
-          { scale: scale.value },
+          { translateX: translateX.value + halfWidth },
+          { translateY: translateY.value + halfHeight },
+          { scale: scale.value * dragScale.value },
+          { rotate: rotate.value + "deg" },
+          { translateX: -halfWidth },
+          { translateY: -halfHeight },
         ],
       };
     });
 
+    const selectedStyle = item.selected
+      ? {
+          borderWidth: 2,
+          borderStyle: "dashed" as const,
+          borderColor: Colors.primary,
+        }
+      : { borderWidth: 0 };
+
     return (
-      <GestureDetector gesture={panGesture}>
+      <GestureDetector gesture={composedGesture}>
         <Animated.View
-          style={[styles.clothingItem, animatedStyle, { zIndex: item.zIndex }]}>
+          style={[
+            styles.clothingItem,
+            animatedStyle,
+            selectedStyle,
+            { zIndex: item.zIndex },
+          ]}>
           <RNImage
             source={{ uri: item.url }}
             style={{
@@ -141,14 +294,31 @@ const OutfitCanvaComponent = ({
             }}
             onError={(error) => handleErrorResponse(error)}
           />
+          {item.selected && (
+            <GestureDetector gesture={handlePan}>
+              <View style={styles.handle}>
+                <Ionicons name="refresh" size={18} color={Colors.white} />
+              </View>
+            </GestureDetector>
+          )}
         </Animated.View>
       </GestureDetector>
     );
   };
 
-  const updateClothingPosition = (id: string, x: number, y: number) => {
+  const updateClothingItem = (id: string, updates: any) => {
     setClothingPositions((prev: any) =>
-      prev.map((item: any) => (item.id === id ? { ...item, x, y } : item))
+      prev.map((item: any) => (item.id === id ? { ...item, ...updates } : item))
+    );
+  };
+
+  const toggleSelect = (id: string) => {
+    setClothingPositions((prev: any) =>
+      prev.map((item: any) =>
+        item.id === id
+          ? { ...item, selected: !item.selected }
+          : { ...item, selected: false }
+      )
     );
   };
 
@@ -212,7 +382,8 @@ const OutfitCanvaComponent = ({
                       <DraggableClothingItem
                         key={item.id}
                         item={item}
-                        onPositionChange={updateClothingPosition}
+                        onItemUpdate={updateClothingItem}
+                        onToggleSelect={toggleSelect}
                         onBringToFront={bringToFront}
                       />
                     ))}
@@ -245,7 +416,6 @@ const OutfitCanvaComponent = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "flex-end",
   },
   modalContainer: {
@@ -253,7 +423,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     minHeight: "85%",
-    boxShadow: `0 -4px 12px ${Colors.blackShadow}`,
+    boxShadow: `0px 4px 250px 0px ${Colors.transparency.black}`,
   },
   modalHeader: {
     position: "relative",
@@ -299,6 +469,16 @@ const styles = StyleSheet.create({
   clothingItem: {
     position: "absolute",
   },
+  handle: {
+    position: "absolute",
+    left: 110,
+    top: 110,
+    width: 20,
+    height: 20,
+    paddingLeft: 1,
+    borderRadius: 10,
+    backgroundColor: Colors.dark,
+  },
   modalFooter: {
     flexDirection: "row",
     paddingHorizontal: 20,
@@ -337,4 +517,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default OutfitCanvaComponent;
+export default memo(OutfitCanvaComponent);

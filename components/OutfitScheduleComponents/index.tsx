@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { createSelector } from "@reduxjs/toolkit";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -15,13 +15,15 @@ import { createStructuredSelector } from "reselect";
 import Colors from "../../constants/Colors";
 import Fonts from "../../constants/Fonts";
 import { RootState } from "../../redux";
-import { OutfitType } from "../../types/OutfitType";
+import { OutfitScheduleType, OutfitType } from "../../types/OutfitType";
 import OutfitSelectionModal from "../OutfitSelectionModal";
+import { apiService } from "../../services/APIService";
+import { API } from "../../config/API";
 
 const wardrobeSelector = createStructuredSelector(
   {
     outfitsData: (state: RootState) => state.outfit?.outfitValues ?? [],
-    outfitScheduleData: (state: RootState) =>
+    scheduleData: (state: RootState) =>
       state.outfit?.outfitScheduleValues ?? [],
   },
   createSelector
@@ -37,7 +39,7 @@ const OutfitScheduleComponents = ({
   onDeleteOutfit: (outfitScheduleId: string) => void;
 }) => {
   // Redux
-  const { outfitsData, outfitScheduleData } = useSelector(wardrobeSelector);
+  const { outfitsData, scheduleData } = useSelector(wardrobeSelector);
 
   // State
   const [selectedDate, setSelectedDate] = useState<string>("");
@@ -45,6 +47,30 @@ const OutfitScheduleComponents = ({
     useState<boolean>(false);
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [outfitScheduleId, setOutfitScheduleId] = useState<string>();
+  const [outfitScheduleData, setOutfitScheduleData] = useState<
+    OutfitScheduleType[]
+  >([]);
+
+  const today = new Date();
+  today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+  const todayString = today.toISOString().split("T")[0]; // Get today's date in "YYYY-MM-DD" format
+
+  useEffect(() => {
+    getOutfitScheduleData();
+  }, [scheduleData]);
+
+  const getOutfitScheduleData = async () => {
+    await apiService
+      .get(API.outfitSchedules.list)
+      .then((response) => {
+        if (response.status === 200) {
+          setOutfitScheduleData(response.data.data);
+        }
+      })
+      .catch((error) => {
+        console.log(error);
+      });
+  };
 
   // Handle scheduling outfit
   const handleScheduleOutfit = useCallback(
@@ -105,11 +131,13 @@ const OutfitScheduleComponents = ({
         <View style={styles.selectedDateContainer}>
           <View style={styles.selectedDateHeader}>
             <Text style={styles.selectedText}>Scheduled Outfit:</Text>
-            <TouchableOpacity
-              style={styles.addButton}
-              onPress={() => setShowOutfitSelectionModal(true)}>
-              <Ionicons name="add" size={20} color={Colors.white} />
-            </TouchableOpacity>
+            {selectedDate >= todayString && (
+              <TouchableOpacity
+                style={styles.addButton}
+                onPress={() => setShowOutfitSelectionModal(true)}>
+                <Ionicons name="add" size={20} color={Colors.white} />
+              </TouchableOpacity>
+            )}
           </View>
 
           {outfitScheduleData
@@ -121,22 +149,24 @@ const OutfitScheduleComponents = ({
                   style={styles.outfitDetailsContainer}>
                   <View style={styles.outfitHeader}>
                     <Text style={styles.outfitTitle}>Outfit {index + 1}</Text>
-                    <View style={styles.actionButtons}>
-                      <TouchableOpacity
-                        onPress={() => {
-                          setIsEditing(true);
-                          setOutfitScheduleId(scheduleItem.id);
-                          setShowOutfitSelectionModal(true);
-                        }}>
-                        <Text style={styles.actionButtonText}>Edit</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => {
-                          handleDeleteScheduledOutfit(scheduleItem.id);
-                        }}>
-                        <Text style={styles.actionButtonText}>Delete</Text>
-                      </TouchableOpacity>
-                    </View>
+                    {selectedDate >= todayString && (
+                      <View style={styles.actionButtons}>
+                        <TouchableOpacity
+                          onPress={() => {
+                            setIsEditing(true);
+                            setOutfitScheduleId(scheduleItem.id);
+                            setShowOutfitSelectionModal(true);
+                          }}>
+                          <Text style={styles.actionButtonText}>Edit</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={() => {
+                            handleDeleteScheduledOutfit(scheduleItem.id);
+                          }}>
+                          <Text style={styles.actionButtonText}>Delete</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
                   </View>
 
                   <View

@@ -180,7 +180,6 @@ const FilterModal: React.FC<FilterModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: Colors.transparency.black,
     justifyContent: "flex-end",
   },
   modalContent: {
@@ -188,7 +187,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     minHeight: "60%",
-    boxShadow: `0px -4px 8px ${Colors.blackShadow}`,
+    boxShadow: `0px 4px 250px 0px ${Colors.transparency.black}`,
   },
   header: {
     flexDirection: "row",

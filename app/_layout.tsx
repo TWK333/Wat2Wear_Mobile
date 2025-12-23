@@ -1,8 +1,10 @@
 import Constants from "expo-constants";
 import { useFonts } from "expo-font";
+import * as Linking from "expo-linking";
 import { Slot } from "expo-router";
 import { useEffect } from "react";
 import { StatusBar } from "react-native";
+import { OneSignal } from "react-native-onesignal";
 import {
   configureReanimatedLogger,
   ReanimatedLogLevel,
@@ -12,11 +14,9 @@ import { Provider as ReduxProvider } from "react-redux";
 import Colors from "../constants/Colors";
 import AuthProvider from "../providers/AuthProvider";
 import PermissionProvider from "../providers/PermissionProvider";
-import { store } from "../redux";
-import { OneSignal } from "react-native-onesignal";
-import * as Linking from "expo-linking";
-import { navigation } from "../util/navigation";
 import { ToastProvider } from "../providers/ToastProvider";
+import { store } from "../redux";
+import { navigation } from "../util/navigation";
 
 const RootLayout = () => {
   const [loaded] = useFonts({
@@ -63,7 +63,7 @@ const RootLayout = () => {
         // Set app ID
         OneSignal.initialize(ONESIGNAL_APP_ID);
 
-        // Request permission - using the new API
+        // Request permission
         await OneSignal.Notifications.requestPermission(false);
       } catch (error) {
         console.log("Failed to initialize OneSignal:", error);

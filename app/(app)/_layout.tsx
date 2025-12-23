@@ -34,16 +34,15 @@ export default function AppLayout() {
   const { notificationSetting } = useSelector(tabSelector);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      return;
+    if (isAuthenticated) {
+      getUserLocation();
+      getAppEnums();
+      getUserSettings();
+      getWardrobeData();
+      getOutfitData();
+      getOutfitScheduleData();
+      getNotificationData();
     }
-    getUserLocation();
-    getAppEnums();
-    getUserSettings();
-    getWardrobeData();
-    getOutfitData();
-    getOutfitScheduleData();
-    getNotificationData();
   }, []);
 
   useEffect(() => {
@@ -139,7 +138,9 @@ export default function AppLayout() {
   };
 
   const getUserLocation = async () => {
-    const location = await Location.getCurrentPositionAsync({});
+    const location = await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.Highest,
+    });
 
     // Get latitude and longitude from the location object
     const latitude = location.coords.latitude;
@@ -160,6 +161,10 @@ export default function AppLayout() {
         console.log(error);
       });
   };
+
+  if (!isAuthenticated) {
+    return;
+  }
 
   if (isLoading) {
     return <SplashScreen />;

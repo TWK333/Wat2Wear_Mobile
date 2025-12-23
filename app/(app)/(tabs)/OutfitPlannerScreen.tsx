@@ -11,18 +11,19 @@ import { API } from "../../../config/API";
 import Colors from "../../../constants/Colors";
 import { WardrobeCategoryType } from "../../../constants/Enums";
 
+import DeleteConfirmationModal from "../../../components/DeleteConfirmationModal";
+import LoadingOverlayComponents from "../../../components/LoadingOverlayComponents";
+import OutfitScheduleComponents from "../../../components/OutfitScheduleComponents";
+import { useToast } from "../../../providers/ToastProvider";
 import { RootState } from "../../../redux";
+import { setOutfit, setOutfitSchedule } from "../../../redux/outfit";
 import { apiService } from "../../../services/APIService";
 import {
   CategorySelectionType,
   MixAndMatchType,
   OutfitType,
 } from "../../../types/OutfitType";
-import OutfitScheduleComponents from "../../../components/OutfitScheduleComponents";
 import { formatDateToYYYYMMDD } from "../../../util/extractDate";
-import { setOutfit, setOutfitSchedule } from "../../../redux/outfit";
-import LoadingOverlayComponents from "../../../components/LoadingOverlayComponents";
-import { useToast } from "../../../providers/ToastProvider";
 
 const initialCategorySelectionState: CategorySelectionType = {
   [WardrobeCategoryType.TOP]: false,
@@ -71,6 +72,12 @@ const OutfitPlannerScreen = () => {
   // Show Modal
   const [showEnableModal, setShowEnableModal] = useState<boolean>(false);
   const [showOutfitCanvas, setShowOutfitCanvas] = useState<boolean>(false);
+  const [showDeleteModal, setShowDeleteModal] = useState<boolean>(false);
+  const [outfitToDelete, setOutfitToDelete] = useState<{
+    id: string;
+    name: string;
+    type: "outfit" | "scheduled outfit";
+  } | null>(null);
 
   // Ref
   const pagerRef = useRef<PagerView>(null);
@@ -229,6 +236,30 @@ const OutfitPlannerScreen = () => {
       });
   };
 
+  const requestDeleteScheduledOutfit = (outfitScheduleId: string) => {
+    const scheduleItem = outfitScheduleData.find(
+      (item) => item.id === outfitScheduleId
+    );
+    setOutfitToDelete({
+      id: outfitScheduleId,
+      name: `Outfit for ${scheduleItem?.scheduleDate || "this date"}`,
+      type: "scheduled outfit",
+    });
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = () => {
+    if (!outfitToDelete) return;
+
+    if (outfitToDelete.type === "scheduled outfit") {
+      handleDeleteScheduledOutfit(outfitToDelete.id);
+    }
+
+    // Reset state
+    setOutfitToDelete(null);
+    setShowDeleteModal(false);
+  };
+
   const handlePageChange = (page: number) => {
     pagerRef.current?.setPage(page);
     setCurrentPage(page);
@@ -252,7 +283,7 @@ const OutfitPlannerScreen = () => {
           <OutfitScheduleComponents
             onScheduleOutfit={handleScheduleOutfit}
             onEditOutfit={handleEditScheduledOutfit}
-            onDeleteOutfit={handleDeleteScheduledOutfit}
+            onDeleteOutfit={requestDeleteScheduledOutfit}
           />
 
           {/* Spacing for bottom tab */}
@@ -305,6 +336,20 @@ const OutfitPlannerScreen = () => {
           />
         ))}
       </View>
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmationModal
+        visible={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setOutfitToDelete(null);
+        }}
+        onConfirmDelete={confirmDelete}
+        itemType={
+          outfitToDelete?.type === "scheduled outfit" ? "outfit" : "outfit"
+        }
+        itemName={outfitToDelete?.name}
+      />
     </View>
   );
 };

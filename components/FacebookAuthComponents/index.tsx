@@ -1,12 +1,12 @@
-import { TouchableOpacity } from "react-native";
-import { apiService } from "../../services/APIService";
-import { API } from "../../config/API";
-import { useEffect } from "react";
 import Constants from "expo-constants";
+import { useEffect } from "react";
+import { TouchableOpacity } from "react-native";
+import { AccessToken, LoginManager, Settings } from "react-native-fbsdk-next";
 import IconFacebookButton from "../../assets/icons/IconFaceBookButton";
-import { LoginManager, AccessToken, Settings } from "react-native-fbsdk-next";
+import { API } from "../../config/API";
 import { useAuth } from "../../providers/AuthProvider";
 import { useToast } from "../../providers/ToastProvider";
+import { apiService } from "../../services/APIService";
 
 const FacebookAuthComponents = () => {
   // Provider
@@ -18,7 +18,7 @@ const FacebookAuthComponents = () => {
   useEffect(() => {
     if (facebookAppId) return;
 
-    Settings.setAppID(facebookAppId);
+    Settings.setAppID(facebookAppId); // Set Facebook App ID
   }, [facebookAppId]);
 
   const signIn = async () => {
