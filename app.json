@@ -18,6 +18,14 @@
         "foregroundImage": "./assets/images/wat2wear_icon.png",
         "backgroundColor": "#F4F7F7"
       },
+      "permissions": [
+        "INTERNET",
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE"
+      ],
       "edgeToEdgeEnabled": false
     },
     "ios": {
@@ -63,7 +71,8 @@
         {
           "android": {
             "agpVersion": "8.7.3",
-            "gradleVersion": "8.11"
+            "gradleVersion": "8.11",
+            "usesCleartextTraffic": true
           }
         }
       ]

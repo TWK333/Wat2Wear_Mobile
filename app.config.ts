@@ -5,21 +5,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: "wat2wear",
     slug: "wat2wear",
-    usesCleartextTraffic: true,
-    android: {
-      ...config.android,
-      package: "com.tang0921.wat2wear",
-      // @ts-ignore: explicit property needed for build, ignoring TS warning
-      usesCleartextTraffic: true,
-      permissions: [
-        "INTERNET",
-        "CAMERA",
-        "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION",
-        "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE",
-      ],
-    },
     extra: {
       ...config.extra,
       apiUrl: "http://158.178.227.164:3000",
